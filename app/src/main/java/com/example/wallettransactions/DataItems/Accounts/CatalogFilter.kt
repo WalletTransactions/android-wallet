@@ -17,14 +17,25 @@ import java.util.EnumSet
  */
 class CatalogFilter {
 
-    /** Тип кошелька в справочнике; «Все» — без отбора. */
-    enum class WalletType { ALL, REGULAR, ASSET, DEBT }
+    /** Тип кошелька в справочнике: секции вкладки «Кошельки» — ликвидные, капитал, займы. */
+    enum class WalletType { LIQUID, CAPITAL, DEBT }
 
     /** Чип «Показывать архивные»: общий для обеих вкладок. */
     var showArchived: Boolean = false
 
-    /** Вкладка «Кошельки»: одиночный выбор. */
-    var walletType: WalletType = WalletType.ALL
+    /** Вкладка «Кошельки»: мультивыбор, логика ИЛИ; пусто — все кошельки. */
+    private val walletTypes: MutableSet<WalletType> = EnumSet.noneOf(WalletType::class.java)
+
+    fun hasWalletType(type: WalletType): Boolean = walletTypes.contains(type)
+
+    /** Тап по чипу типа: добавляет тип или убирает его. Возвращает, выбран ли он теперь. */
+    fun toggleWalletType(type: WalletType): Boolean {
+        if (!walletTypes.remove(type)) {
+            walletTypes.add(type)
+            return true
+        }
+        return false
+    }
 
     /** Вкладка «Категории»: мультивыбор, логика ИЛИ; пусто — все категории. */
     private val kinds: MutableSet<CategoryKind> = EnumSet.noneOf(CategoryKind::class.java)
@@ -51,12 +62,20 @@ class CatalogFilter {
         return kind != null && kinds.contains(kind)
     }
 
-    /** Показывать ли кошелёк при выбранном типе: «Обычные» — не актив и не заём. */
-    fun matchesWallet(isAsset: Boolean, isDebt: Boolean): Boolean = when (walletType) {
-        WalletType.ALL -> true
-        WalletType.ASSET -> isAsset
-        WalletType.DEBT -> isDebt
-        WalletType.REGULAR -> !isAsset && !isDebt
+    /**
+     * Показывать ли кошелёк. Без выбранных типов — все; иначе кошелёк остаётся, если подходит
+     * хотя бы под один выбранный тип (ИЛИ): «Ликвидные» — не актив и не заём, «Капитал» —
+     * актив, «Займы» — заём.
+     */
+    fun matchesWallet(isAsset: Boolean, isDebt: Boolean): Boolean {
+        if (walletTypes.isEmpty()) return true
+        return walletTypes.any {
+            when (it) {
+                WalletType.LIQUID -> !isAsset && !isDebt
+                WalletType.CAPITAL -> isAsset
+                WalletType.DEBT -> isDebt
+            }
+        }
     }
 
     /**
@@ -67,7 +86,7 @@ class CatalogFilter {
     fun activeCount(onWallets: Boolean): Int {
         var count = if (showArchived) 1 else 0
         count += if (onWallets) {
-            if (walletType != WalletType.ALL) 1 else 0
+            if (walletTypes.isNotEmpty()) 1 else 0
         } else {
             if (kinds.isNotEmpty()) 1 else 0
         }
@@ -76,7 +95,7 @@ class CatalogFilter {
 
     fun reset() {
         showArchived = false
-        walletType = WalletType.ALL
+        walletTypes.clear()
         kinds.clear()
     }
 }

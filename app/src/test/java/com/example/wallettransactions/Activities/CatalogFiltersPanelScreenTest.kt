@@ -295,6 +295,62 @@ class CatalogFiltersPanelScreenTest {
         )
     }
 
+    // ── типы кошельков: мультивыбор ─────────────────────────────────────────
+
+    @Test
+    fun archivedChip_isFirstRowOfPanel_onBothTabs() {
+        val a = openCatalog()
+        button(a).performClick()
+
+        val panel = panel(a) as ViewGroup
+        assertEquals(R.id.pickerShowArchived, panel.getChildAt(0).id)
+        a.findViewById<View>(R.id.kindCategories).performClick()
+        assertEquals("на «Категориях» тот же порядок", R.id.pickerShowArchived, panel.getChildAt(0).id)
+    }
+
+    @Test
+    fun walletChips_areMultiSelect_orLogic() {
+        val a = openCatalog()
+        val all = listNames(a)
+        assertTrue("в сиде есть кошельки", all.isNotEmpty())
+
+        // В сиде только ликвидные кошельки: «Капитал» и «Займы» их скрывают, «Ликвидные» — оставляют.
+        a.findViewById<View>(R.id.walletTypeCapital).performClick()
+        assertTrue(listNames(a).isEmpty())
+        a.findViewById<View>(R.id.walletTypeDebts).performClick()
+        assertTrue("капитал ИЛИ займы — ликвидных нет", listNames(a).isEmpty())
+        a.findViewById<View>(R.id.walletTypeLiquid).performClick()
+        assertEquals("все три чипа — все кошельки", all, listNames(a))
+
+        // Снять «Капитал» и «Займы»: остались только «Ликвидные».
+        a.findViewById<View>(R.id.walletTypeCapital).performClick()
+        a.findViewById<View>(R.id.walletTypeDebts).performClick()
+        assertEquals(all, listNames(a))
+
+        // Снять последний чип — снова все кошельки.
+        a.findViewById<View>(R.id.walletTypeLiquid).performClick()
+        assertEquals(all, listNames(a))
+    }
+
+    @Test
+    fun walletChips_badgeIsOneForGroup() {
+        val a = openCatalog()
+        button(a).performClick()
+
+        a.findViewById<View>(R.id.walletTypeLiquid).performClick()
+        a.findViewById<View>(R.id.walletTypeCapital).performClick()
+        a.findViewById<View>(R.id.walletTypeDebts).performClick()
+        assertEquals(
+            "три чипа — одно условие",
+            a.getString(R.string.picker_filters_open_count, 1), button(a).text.toString()
+        )
+
+        a.findViewById<View>(R.id.walletTypeLiquid).performClick()
+        a.findViewById<View>(R.id.walletTypeCapital).performClick()
+        a.findViewById<View>(R.id.walletTypeDebts).performClick()
+        assertEquals(a.getString(R.string.picker_filters_open), button(a).text.toString())
+    }
+
     // ── строка без подписи вида ─────────────────────────────────────────────
 
     @Test

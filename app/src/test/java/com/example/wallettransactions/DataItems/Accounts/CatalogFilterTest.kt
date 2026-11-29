@@ -68,28 +68,78 @@ class CatalogFilterTest {
     }
 
     @Test
-    fun walletType_regularMeansNeitherAssetNorDebt() {
+    fun noWalletType_showsEveryWallet() {
         val f = CatalogFilter()
+        assertTrue(f.matchesWallet(isAsset = false, isDebt = false))
         assertTrue(f.matchesWallet(isAsset = true, isDebt = false))
-        f.walletType = WalletType.REGULAR
+        assertTrue(f.matchesWallet(isAsset = false, isDebt = true))
+    }
+
+    @Test
+    fun walletType_liquidMeansNeitherCapitalNorDebt() {
+        val f = CatalogFilter()
+        f.toggleWalletType(WalletType.LIQUID)
         assertTrue(f.matchesWallet(isAsset = false, isDebt = false))
         assertFalse(f.matchesWallet(isAsset = true, isDebt = false))
         assertFalse(f.matchesWallet(isAsset = false, isDebt = true))
-        f.walletType = WalletType.ASSET
+    }
+
+    @Test
+    fun walletType_capitalAndDebtEach() {
+        val f = CatalogFilter()
+        f.toggleWalletType(WalletType.CAPITAL)
         assertTrue(f.matchesWallet(isAsset = true, isDebt = false))
         assertFalse(f.matchesWallet(isAsset = false, isDebt = false))
-        f.walletType = WalletType.DEBT
+        f.toggleWalletType(WalletType.CAPITAL)
+        f.toggleWalletType(WalletType.DEBT)
         assertTrue(f.matchesWallet(isAsset = false, isDebt = true))
         assertFalse(f.matchesWallet(isAsset = true, isDebt = false))
+    }
+
+    @Test
+    fun walletTypes_areOr() {
+        val f = CatalogFilter()
+        f.toggleWalletType(WalletType.LIQUID)
+        f.toggleWalletType(WalletType.DEBT)
+        assertTrue(f.matchesWallet(isAsset = false, isDebt = false))
+        assertTrue(f.matchesWallet(isAsset = false, isDebt = true))
+        assertFalse(f.matchesWallet(isAsset = true, isDebt = false))
+    }
+
+    @Test
+    fun allThreeWalletTypes_showEveryWallet() {
+        val f = CatalogFilter()
+        WalletType.values().forEach { f.toggleWalletType(it) }
+        assertTrue(f.matchesWallet(isAsset = false, isDebt = false))
+        assertTrue(f.matchesWallet(isAsset = true, isDebt = false))
+        assertTrue(f.matchesWallet(isAsset = false, isDebt = true))
+    }
+
+    @Test
+    fun toggleWalletType_reportsNewState() {
+        val f = CatalogFilter()
+        assertTrue(f.toggleWalletType(WalletType.CAPITAL))
+        assertTrue(f.hasWalletType(WalletType.CAPITAL))
+        assertFalse(f.toggleWalletType(WalletType.CAPITAL))
+        assertFalse(f.hasWalletType(WalletType.CAPITAL))
     }
 
     @Test
     fun activeCount_walletsTab_archiveAndType() {
         val f = CatalogFilter()
         assertEquals(0, f.activeCount(true))
-        f.walletType = WalletType.ASSET
+        f.toggleWalletType(WalletType.CAPITAL)
         f.showArchived = true
         assertEquals(2, f.activeCount(true))
+    }
+
+    @Test
+    fun activeCount_walletTypesGroupIsOneCondition() {
+        val f = CatalogFilter()
+        f.toggleWalletType(WalletType.LIQUID)
+        f.toggleWalletType(WalletType.CAPITAL)
+        f.toggleWalletType(WalletType.DEBT)
+        assertEquals(1, f.activeCount(true))
     }
 
     @Test
@@ -104,11 +154,11 @@ class CatalogFilterTest {
     fun activeCount_hiddenTabConditionsNotCounted() {
         val f = CatalogFilter()
         f.toggleKind(CategoryKind.INCOME)
-        f.walletType = WalletType.DEBT
+        f.toggleWalletType(WalletType.DEBT)
         // На «Кошельках» виды не считаются, на «Категориях» — тип кошелька.
         assertEquals(1, f.activeCount(true))
         assertEquals(1, f.activeCount(false))
-        f.walletType = WalletType.ALL
+        f.toggleWalletType(WalletType.DEBT)
         assertEquals(0, f.activeCount(true))
     }
 
@@ -124,11 +174,11 @@ class CatalogFilterTest {
     fun reset_restoresDefaults() {
         val f = CatalogFilter()
         f.showArchived = true
-        f.walletType = WalletType.ASSET
+        f.toggleWalletType(WalletType.CAPITAL)
         f.toggleKind(CategoryKind.INCOME)
         f.reset()
         assertFalse(f.showArchived)
-        assertEquals(WalletType.ALL, f.walletType)
+        assertFalse(f.hasWalletType(WalletType.CAPITAL))
         assertFalse(f.hasKind(CategoryKind.INCOME))
         assertEquals(0, f.activeCount(true))
         assertEquals(0, f.activeCount(false))
