@@ -26,6 +26,7 @@ import com.example.wallettransactions.Data.WalletDbLoader
 import com.example.wallettransactions.DataItems.Accounts.CounterpartyItem
 import com.example.wallettransactions.PeriodFilterState
 import com.example.wallettransactions.R
+import com.example.wallettransactions.SearchClear
 import com.example.wallettransactions.Singleton
 
 /**
@@ -49,6 +50,7 @@ class CounterpartiesActivity : AppCompatActivity() {
         selectedUuid = intent.getStringExtra(EXTRA_SELECTED_UUID)
         list = findViewById(R.id.counterpartiesList)
         val search = findViewById<EditText>(R.id.counterpartiesSearch)
+        SearchClear.attach(search)
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}

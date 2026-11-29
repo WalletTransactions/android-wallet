@@ -30,6 +30,7 @@ import com.example.wallettransactions.DataItems.CurrencyConversion.Currency
 import com.example.wallettransactions.DateUtils
 import com.example.wallettransactions.PeriodFilterState
 import com.example.wallettransactions.R
+import com.example.wallettransactions.SearchClear
 import com.example.wallettransactions.Singleton
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -72,6 +73,7 @@ class DebtsActivity : AppCompatActivity() {
             render()
         }
         val search = findViewById<EditText>(R.id.debtsSearch)
+        SearchClear.attach(search)
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}

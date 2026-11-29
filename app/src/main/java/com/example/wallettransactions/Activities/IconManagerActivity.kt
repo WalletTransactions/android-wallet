@@ -21,6 +21,7 @@ import android.widget.TextView
 import com.example.wallettransactions.DataItems.Icon
 import com.example.wallettransactions.DataItems.IconList
 import com.example.wallettransactions.R
+import com.example.wallettransactions.SearchClear
 import com.example.wallettransactions.Singleton
 import com.example.wallettransactions.security.AppLock
 
@@ -50,7 +51,9 @@ class IconManagerActivity : AppCompatActivity() {
         iconList = Singleton.instance.getIconList(this)
         // Строка поиска живёт на экране; список перестраивается на каждый символ
         // (иконок на телефоне десятки, фильтр в памяти).
-        findViewById<EditText>(R.id.iconSearch).addTextChangedListener(object : TextWatcher {
+        val iconSearch = findViewById<EditText>(R.id.iconSearch)
+        SearchClear.attach(iconSearch)
+        iconSearch.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun afterTextChanged(s: Editable?) {
