@@ -26,6 +26,7 @@ import com.example.wallettransactions.Data.WalletDbHelper
 import com.example.wallettransactions.Data.WalletDbLoader
 import com.example.wallettransactions.DataItems.CurrencyConversion.CurrencyPair
 import com.example.wallettransactions.R
+import com.example.wallettransactions.RateDownloadErrors
 import com.example.wallettransactions.RatePeriod
 import com.example.wallettransactions.Singleton
 import com.example.wallettransactions.Views.RateChartView
@@ -292,12 +293,13 @@ class CurrencyPairRateListActivity : AppCompatActivity() {
                     reloadAll()
                 }
             } catch (ex: Exception) {
+                // Сертификат сайта-источника не прошёл проверку — объясняем по-человечески,
+                // а не показываем CertPathValidatorException.
+                val message = if (RateDownloadErrors.isCertificateProblem(ex))
+                    getString(R.string.rates_error_certificate)
+                else getString(R.string.error_with_reason, ex.message)
                 runOnUiThread {
-                    Toast.makeText(
-                        this,
-                        getString(R.string.error_with_reason, ex.message),
-                        Toast.LENGTH_LONG
-                    ).show()
+                    Toast.makeText(this, message, Toast.LENGTH_LONG).show()
                 }
             }
         }.start()

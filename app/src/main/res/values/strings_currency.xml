@@ -35,6 +35,7 @@
         <item quantity="other">Done: %d records loaded</item>
     </plurals>
     <string name="rates_error_no_pair">Currency pair not found</string>
+    <string name="rates_error_certificate">The phone doesn\'t trust the source site\'s certificate. Pick another source</string>
     <string name="rates_error_cbr_rub_only">The Bank of Russia quotes only pairs with RUB</string>
     <string name="rates_error_cbr_unsupported">The Bank of Russia doesn\'t support %1$s</string>
     <string name="rates_error_yahoo_none">Yahoo Finance has no quotes for %1$s</string>
