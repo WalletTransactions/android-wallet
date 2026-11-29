@@ -37,6 +37,7 @@
         <item quantity="other">Готово: загружено %d записей</item>
     </plurals>
     <string name="rates_error_no_pair">Валютная пара не найдена</string>
+    <string name="rates_error_certificate">Телефон не доверяет сертификату сайта источника. Выберите другой источник</string>
     <string name="rates_error_cbr_rub_only">ЦБ РФ котирует только пары с RUB</string>
     <string name="rates_error_cbr_unsupported">Валюта %1$s не поддерживается ЦБ РФ</string>
     <string name="rates_error_yahoo_none">Yahoo Finance не располагает котировками %1$s</string>

@@ -10,6 +10,11 @@
   - cleartext разрешён: адрес сервера в домашней сети по http:// остаётся допустимым
     (сервер принимает пароль по HTTP только с ALLOW_INSECURE_AUTH). Запрет пароля по http
     делает сервер, в приложении — предупреждение на экране входа.
+  - cbr.ru (загрузка курсов ЦБ РФ, change cbr-harica-root): сертификат сайта выпущен HARICA, а
+    корня «HARICA TLS RSA Root CA 2021» нет в системном списке старых телефонов (Android 10 без
+    обновлений доверия) — загрузка падала с CertPathValidatorException. Публичный корень вшит
+    только для этого домена; остальные адреса его не получают. Для cbr.ru остаются и системные
+    якоря, поэтому на новых телефонах ничего не меняется. Только https.
 -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="true">
@@ -18,4 +23,12 @@
             <certificates src="user"/>
         </trust-anchors>
     </base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">cbr.ru</domain>
+        <trust-anchors>
+            <certificates src="system"/>
+            <certificates src="user"/>
+            <certificates src="@raw/harica_tls_rsa_root_2021"/>
+        </trust-anchors>
+    </domain-config>
 </network-security-config>
