@@ -22,6 +22,7 @@ import com.example.wallettransactions.Data.WalletDbHelper
 import com.example.wallettransactions.DataItems.CurrencyConversion.Currency
 import com.example.wallettransactions.DataItems.CurrencyConversion.CurrencyPair
 import com.example.wallettransactions.R
+import com.example.wallettransactions.SearchClear
 import com.example.wallettransactions.Singleton
 import java.util.Locale
 
@@ -76,6 +77,7 @@ class CurrencyPairListActivity : AppCompatActivity() {
         }
 
         val currencyFilterSearch = findViewById<EditText>(R.id.currencyFilterSearch)
+        SearchClear.attach(currencyFilterSearch)
         currencyFilterSearch.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {

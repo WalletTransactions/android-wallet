@@ -29,6 +29,7 @@ import com.example.wallettransactions.DataItems.CurrencyConversion.Currency
 import com.example.wallettransactions.PeriodFilterState
 import com.example.wallettransactions.PickerSort
 import com.example.wallettransactions.R
+import com.example.wallettransactions.SearchClear
 import com.example.wallettransactions.Singleton
 
 /**
@@ -117,6 +118,7 @@ class AccountPickerActivity : AppCompatActivity() {
         mKindWallets = findViewById(R.id.kindWallets)
         mBtnSort = findViewById(R.id.btnSort)
         mSearchInput = findViewById(R.id.searchInput)
+        SearchClear.attach(mSearchInput)
         mEmptyState = findViewById(R.id.emptyState)
 
         val title = intent.getStringExtra(cTitle)

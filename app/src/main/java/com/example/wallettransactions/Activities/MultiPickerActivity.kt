@@ -20,6 +20,7 @@ import android.widget.TextView
 import com.example.wallettransactions.AppSettings
 import com.example.wallettransactions.DataItems.Accounts.AccountItem
 import com.example.wallettransactions.R
+import com.example.wallettransactions.SearchClear
 import com.example.wallettransactions.Singleton
 
 /**
@@ -93,6 +94,7 @@ class MultiPickerActivity : AppCompatActivity() {
         pickerCount = findViewById(R.id.pickerCount)
         btnToggleAll = findViewById(R.id.btnToggleAll)
         mSearchInput = findViewById(R.id.searchInput)
+        SearchClear.attach(mSearchInput)
         mEmptyState = findViewById(R.id.emptyState)
 
         val title = intent.getStringExtra(cTitle)

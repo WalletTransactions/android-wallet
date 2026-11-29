@@ -25,6 +25,7 @@ import com.example.wallettransactions.DataItems.Accounts.AccountItem
 import com.example.wallettransactions.DataItems.Accounts.AccountOperatingItem
 import com.example.wallettransactions.DataItems.Operations.OperationTemplate
 import com.example.wallettransactions.R
+import com.example.wallettransactions.SearchClear
 import com.example.wallettransactions.Singleton
 import com.example.wallettransactions.sync.RecurringWorker
 
@@ -66,6 +67,7 @@ class OperationTemplateListActivity : AppCompatActivity() {
         val list = findViewById<ListView>(R.id.listTemplates)
         mEmpty = findViewById(R.id.templatesEmpty)
         mSearch = findViewById(R.id.templatesSearch)
+        SearchClear.attach(mSearch)
         mAdapter = TemplateAdapter(this, mItems)
         list.adapter = mAdapter
 
