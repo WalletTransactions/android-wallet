@@ -35,9 +35,8 @@
     <string name="activity_account_picker_picker_title_text">Выберите счёт</string>
     <string name="activity_account_picker_kind_categories_text">Категории</string>
     <string name="activity_account_picker_kind_wallets_text">Кошельки</string>
-    <string name="picker_wallet_type_all">Все</string>
-    <string name="picker_wallet_type_regular">Обычные</string>
-    <string name="picker_wallet_type_assets">Активы</string>
+    <string name="picker_wallet_type_liquid">Ликвидные</string>
+    <string name="picker_wallet_type_capital">Капитал</string>
     <string name="picker_wallet_type_debts">Займы</string>
     <string name="picker_filters_closed">Фильтры ▾</string>
     <string name="picker_filters_open">Фильтры ▴</string>

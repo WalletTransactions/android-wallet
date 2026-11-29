@@ -32,9 +32,8 @@
     <string name="activity_account_picker_picker_title_text">Choose an account</string>
     <string name="activity_account_picker_kind_categories_text">Categories</string>
     <string name="activity_account_picker_kind_wallets_text">Wallets</string>
-    <string name="picker_wallet_type_all">All</string>
-    <string name="picker_wallet_type_regular">Regular</string>
-    <string name="picker_wallet_type_assets">Assets</string>
+    <string name="picker_wallet_type_liquid">Liquid</string>
+    <string name="picker_wallet_type_capital">Capital</string>
     <string name="picker_wallet_type_debts">Loans</string>
     <string name="picker_filters_closed">Filters ▾</string>
     <string name="picker_filters_open">Filters ▴</string>

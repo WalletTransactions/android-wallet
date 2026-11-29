@@ -291,13 +291,14 @@ class AccountPickerActivity : AppCompatActivity() {
         applyFilters()
     }
 
+    /** Чип типа на «Кошельках»: мультивыбор, тап добавляет тип или убирает его. */
     fun onWalletTypeClick(view: View) {
-        val id = view.id
-        val picked = if (id == R.id.walletTypeRegular) CatalogFilter.WalletType.REGULAR
-        else if (id == R.id.walletTypeAssets) CatalogFilter.WalletType.ASSET
-        else if (id == R.id.walletTypeDebts) CatalogFilter.WalletType.DEBT else CatalogFilter.WalletType.ALL
-        if (picked == mFilter.walletType) return
-        mFilter.walletType = picked
+        val type = when (view.id) {
+            R.id.walletTypeLiquid -> CatalogFilter.WalletType.LIQUID
+            R.id.walletTypeCapital -> CatalogFilter.WalletType.CAPITAL
+            else -> CatalogFilter.WalletType.DEBT
+        }
+        mFilter.toggleWalletType(type)
         paintKindChips()
         applyFilters()
     }
@@ -349,10 +350,9 @@ class AccountPickerActivity : AppCompatActivity() {
         findViewById<View>(R.id.catalogFilterPanel).visibility = if (panelOpen) View.VISIBLE else View.GONE
         findViewById<View>(R.id.rowWalletTypeFilter).visibility = if (mShowWallets) View.VISIBLE else View.GONE
         findViewById<View>(R.id.rowCategoryKindFilter).visibility = if (mShowWallets) View.GONE else View.VISIBLE
-        paintChip(findViewById(R.id.walletTypeAll), mFilter.walletType == CatalogFilter.WalletType.ALL)
-        paintChip(findViewById(R.id.walletTypeRegular), mFilter.walletType == CatalogFilter.WalletType.REGULAR)
-        paintChip(findViewById(R.id.walletTypeAssets), mFilter.walletType == CatalogFilter.WalletType.ASSET)
-        paintChip(findViewById(R.id.walletTypeDebts), mFilter.walletType == CatalogFilter.WalletType.DEBT)
+        paintChip(findViewById(R.id.walletTypeLiquid), mFilter.hasWalletType(CatalogFilter.WalletType.LIQUID))
+        paintChip(findViewById(R.id.walletTypeCapital), mFilter.hasWalletType(CatalogFilter.WalletType.CAPITAL))
+        paintChip(findViewById(R.id.walletTypeDebts), mFilter.hasWalletType(CatalogFilter.WalletType.DEBT))
         paintChip(findViewById(R.id.catalogKindExpense), mFilter.hasKind(AccountItem.CategoryKind.EXPENSE))
         paintChip(findViewById(R.id.catalogKindIncome), mFilter.hasKind(AccountItem.CategoryKind.INCOME))
         paintChip(findViewById(R.id.catalogKindBoth), mFilter.hasKind(AccountItem.CategoryKind.BOTH))
