@@ -177,13 +177,18 @@ setContentView(...) → свои findViewById → initTabScreen(tabId, title) �
 
 Готовый фильтр одним действием ставит `PeriodFilterState.presetFilter(ctx, ids, kind,
 searchText)`: счета, вид и текст берутся из аргументов, суммы сбрасываются. Им
-пользуются два входа: кнопка фильтра на экране существующего кошелька или
-категории (`AccountItemActivity`) и «Найти подобные» на экране операции
-(`TransactionActivity`, параметры собирает `SimilarFilter` из категории, кошелька,
-комментария и вида). После вызова поднимается таб «Операции»
-(`FLAG_ACTIVITY_REORDER_TO_FRONT`). Экран «Фильтр» показывает крестик у каждого
-заданного параметра; он очищает только этот параметр в форме, а в общее состояние
-запись идёт, как и раньше, по «Показать».
+пользуется кнопка фильтра на экране существующего кошелька или категории
+(`AccountItemActivity`); после вызова поднимается таб «Операции»
+(`FLAG_ACTIVITY_REORDER_TO_FRONT`). Если включена настройка «Все операции по счёту»
+(`AppSettings.isAccountFilterAllTime`), кнопка ещё ставит период ленты от первой до
+последней операции счёта (`WalletDbLoader.LoadAccountOperationRange` →
+`PeriodFilterState.setPeriod`); у счёта без операций период не меняется.
+«Найти подобные» на экране операции (`TransactionActivity`) общий фильтр не трогает: оно
+открывает `FilterActivity` с предустановкой (`FilterActivity.buildPresetIntent`: счета,
+вид, комментарий и сумма «от» = «до» в валюте кошелька, их собирает `SimilarFilter`).
+В общее состояние всё уходит только по «Показать N»; тогда `TransactionActivity`
+поднимает «Операции». Экран «Фильтр» показывает крестик у каждого заданного параметра;
+он очищает только этот параметр в форме.
 
 ## Раскладка экранов-справочников
 
@@ -652,7 +657,10 @@ round(vccr.rate * (coalesce(opt.amount_to, 0) - coalesce(opf.amount_fr, 0)), 2) 
 
 ## Миграции
 
-`DATABASE_VERSION = 92` в `WalletDbHelper` (v92 — колонка `account.category_kind`,
+`DATABASE_VERSION = 95` в `WalletDbHelper` (v95 — `currency_pair_rate` без PRIMARY KEY
+`(пара, дата)`: ключом живых курсов стал частичный `uq_currency_pair_rate_live`
+(`WHERE deleted_at IS NULL`), так что удалённый курс не занимает дату, см.
+`rebuildRateTableWithoutPk`; v94 — шаблоны операций; v92 — колонка `account.category_kind`,
 `INT NOT NULL DEFAULT 2`, без пометки строк неотправленными, см. «Кошельки и
 категории — одна таблица»; v91 — таблицы `counterparty`,
 `account_debt` с триггерами dirty и индексами uuid, локальная `counterparty_contact`,

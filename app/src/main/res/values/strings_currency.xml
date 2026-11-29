@@ -53,6 +53,15 @@
     <string name="rate_deleted">Rate deleted</string>
     <string name="rate_error_delete">Couldn\'t delete: %1$s</string>
 
+    <!-- Очистка истории курса за период (openspec rates-clear-and-similar-filter) -->
+    <string name="rates_clear_button_description">Clear history</string>
+    <string name="rates_clear_title">Clear history</string>
+    <string name="rates_clear_action">Clear</string>
+    <string name="rates_clear_confirm">Delete %1$s rates from %2$s to %3$s?</string>
+    <string name="rates_clear_done">Rates deleted: %1$d</string>
+    <string name="rates_clear_none">No rates for this period</string>
+    <string name="rates_clear_check_dates">Check the dates</string>
+
     <!-- Маршруты пересчёта валют (openspec currency-conversion-routes) -->
     <string name="route_list_title">Conversion routes</string>
     <string name="route_list_hint">A route converts a currency through intermediate ones when there is no direct pair, for example BTC → EUR → RUB. Without a route the rate goes through USD, if the USD pairs exist.</string>

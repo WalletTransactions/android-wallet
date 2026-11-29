@@ -26,6 +26,7 @@ import com.example.wallettransactions.Data.WalletDbHelper
 import com.example.wallettransactions.Data.WalletDbLoader
 import com.example.wallettransactions.DataItems.CurrencyConversion.CurrencyPair
 import com.example.wallettransactions.R
+import com.example.wallettransactions.RatePeriod
 import com.example.wallettransactions.Singleton
 import com.example.wallettransactions.Views.RateChartView
 import org.json.JSONArray
@@ -115,11 +116,11 @@ class CurrencyPairRateListActivity : AppCompatActivity() {
         fragmentDatePeriod = supportFragmentManager
             .findFragmentById(R.id.fragmentDatePeriod) as ChooseDatePeriodFragment
 
-        val lastDate = WalletDbLoader.LoadLastRateDate(db, mCurrencyPairSymbol)
-        val cal = Calendar.getInstance()
-        cal.time = lastDate
-        cal.add(Calendar.MONTH, -1)
-        val startDate = cal.time
+        // Правило периода — RatePeriod (нет курсов / не старше года / старше года).
+        val period = RatePeriod.defaultFor(
+            WalletDbLoader.LoadLastRateDateOrNull(db, mCurrencyPairSymbol), Date())
+        val startDate = period.from
+        val lastDate = period.to
 
         fragmentDatePeriod.setDateTo(lastDate)
         fragmentDatePeriod.setDateFrom(startDate)
@@ -151,6 +152,12 @@ class CurrencyPairRateListActivity : AppCompatActivity() {
         val pair = currentPair
         if (pair == null || pair.isShared) return
         CurrencyPairListActivity.confirmDeletePair(this, pair) { finish() }
+    }
+
+    /** Кнопка «Очистить историю» в тулбаре: период по умолчанию — период экрана. */
+    fun onClearRates(view: View) {
+        RateClearDialog(this, currencyPairId, mCurrencyPairSymbol,
+            fragmentDatePeriod.getDateFrom(), fragmentDatePeriod.getDateTo()) { reloadAll() }.show()
     }
 
     fun onAddRateClick(view: View) {
@@ -185,9 +192,10 @@ class CurrencyPairRateListActivity : AppCompatActivity() {
         downloadSourceIndex = defaultSourceIndex(pair)
         sourceValue.text = rateSources()[downloadSourceIndex]
 
-        // Pre-populate dates from current filter
-        downloadDateFrom.time = fragmentDatePeriod.getDateFrom()
-        downloadDateTo.time = fragmentDatePeriod.getDateTo()
+        // Период загрузки по умолчанию — месяц до сегодня, независимо от периода экрана.
+        val downloadPeriod = RatePeriod.downloadDefault(Date())
+        downloadDateFrom.time = downloadPeriod.from
+        downloadDateTo.time = downloadPeriod.to
 
         val displayFmt = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault())
         inputFrom.setText(displayFmt.format(downloadDateFrom.time))

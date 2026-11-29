@@ -43,6 +43,30 @@ class FilterActivity : AppCompatActivity() {
         private const val requestPickCategories = 1
         private const val requestPickWallets = 2
 
+        /**
+         * «Найти подобные» (openspec rates-clear-and-similar-filter): экран открывается не с
+         * общим фильтром, а с готовой предустановкой из операции — тип, текст, сумма «от» = «до»
+         * (счета идут через [MainActivity.cFilterAccountList]). Общий фильтр не меняется, пока
+         * пользователь не нажмёт «Показать N».
+         */
+        const val EXTRA_PRESET = "Filter.Preset"
+        const val EXTRA_PRESET_KIND = "Filter.Preset.Kind"
+        const val EXTRA_PRESET_TEXT = "Filter.Preset.Text"
+        const val EXTRA_PRESET_AMOUNT = "Filter.Preset.Amount"
+
+        /** Намерение «Фильтр» с предустановкой «подобные» — см. [EXTRA_PRESET]. */
+        @JvmStatic
+        fun buildPresetIntent(ctx: android.content.Context, accountIdsCsv: String,
+                              kind: DataFilter.OperationKind, text: String, amount: Double?): Intent {
+            val intent = Intent(ctx, FilterActivity::class.java)
+            intent.putExtra(EXTRA_PRESET, true)
+            intent.putExtra(MainActivity.cFilterAccountList, accountIdsCsv)
+            intent.putExtra(EXTRA_PRESET_KIND, kind.name)
+            intent.putExtra(EXTRA_PRESET_TEXT, text)
+            if (amount != null) intent.putExtra(EXTRA_PRESET_AMOUNT, amount)
+            return intent
+        }
+
         private fun setVisible(view: View, visible: Boolean) {
             view.visibility = if (visible) View.VISIBLE else View.GONE
         }
@@ -74,6 +98,18 @@ class FilterActivity : AppCompatActivity() {
                 ids.append(item.id)
             }
             return ids.toString()
+        }
+    }
+
+    /** Открыт из «Найти подобные» с предустановкой (см. [EXTRA_PRESET]). */
+    private val isPreset: Boolean get() = intent.getBooleanExtra(EXTRA_PRESET, false)
+
+    private fun presetKind(): DataFilter.OperationKind {
+        val name = intent.getStringExtra(EXTRA_PRESET_KIND) ?: return DataFilter.OperationKind.all
+        return try {
+            DataFilter.OperationKind.valueOf(name)
+        } catch (e: IllegalArgumentException) {
+            DataFilter.OperationKind.all
         }
     }
 
@@ -222,7 +258,9 @@ class FilterActivity : AppCompatActivity() {
 
     private fun setupSearchText() {
         inputSearchText = findViewById(R.id.inputSearchText)
-        inputSearchText.setText(PeriodFilterState.get(this).getSearchText())
+        inputSearchText.setText(
+            if (isPreset) intent.getStringExtra(EXTRA_PRESET_TEXT) ?: ""
+            else PeriodFilterState.get(this).getSearchText())
     }
 
     // ── Тип операции ──────────────────────────────────────────────────────────
@@ -233,7 +271,7 @@ class FilterActivity : AppCompatActivity() {
         chipIncome = findViewById(R.id.chipIncome)
         chipTransfer = findViewById(R.id.chipTransfer)
 
-        selectedKind = PeriodFilterState.get(this).getOperationKind()
+        selectedKind = if (isPreset) presetKind() else PeriodFilterState.get(this).getOperationKind()
         paintKind()
 
         chipAll.setOnClickListener { pickKind(DataFilter.OperationKind.all) }
@@ -281,10 +319,20 @@ class FilterActivity : AppCompatActivity() {
         inputEqMax = findViewById(R.id.inputEqMax)
 
         val state = PeriodFilterState.get(this)
-        setOptionalText(inputAmountMin, state.getAmountMin())
-        setOptionalText(inputAmountMax, state.getAmountMax())
-        setOptionalText(inputEqMin, state.getEqMin())
-        setOptionalText(inputEqMax, state.getEqMax())
+        if (isPreset) {
+            // «Подобные»: сумма «от» = «до» в валюте кошелька, эквивалент пуст.
+            val amount = if (intent.hasExtra(EXTRA_PRESET_AMOUNT))
+                intent.getDoubleExtra(EXTRA_PRESET_AMOUNT, 0.0) else null
+            setOptionalText(inputAmountMin, amount)
+            setOptionalText(inputAmountMax, amount)
+            setOptionalText(inputEqMin, null)
+            setOptionalText(inputEqMax, null)
+        } else {
+            setOptionalText(inputAmountMin, state.getAmountMin())
+            setOptionalText(inputAmountMax, state.getAmountMax())
+            setOptionalText(inputEqMin, state.getEqMin())
+            setOptionalText(inputEqMax, state.getEqMax())
+        }
 
         // Валюта эквивалента общая для всех табов и выбирается в шапке — тут не рубли
         // жёстко, а то, что выбрано сейчас (см. BaseTabActivity.onPickCurrencyEq).

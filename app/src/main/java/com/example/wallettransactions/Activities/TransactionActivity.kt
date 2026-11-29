@@ -108,6 +108,9 @@ class TransactionActivity : AppCompatActivity() {
         private const val AccountSelectBottom = 1
         private const val AccountSelectCommission = 2
 
+        /** Экран «Фильтр» после «Найти подобные» (openspec rates-clear-and-similar-filter). */
+        private const val RequestSimilarFilter = 3
+
         /**
          * Операторы в том виде, в каком они лежат в поле. На клавишах подписи покрасивее
          * (× ÷ −), но в текст суммы идёт ASCII: шрифт суммы юникодных знаков может не знать.
@@ -547,15 +550,18 @@ class TransactionActivity : AppCompatActivity() {
                 mRadioCommissionFromDest.isChecked))
     }
 
+    /**
+     * «Найти подобные»: открывает экран «Фильтр» с предустановкой из операции — счета, вид,
+     * комментарий и сумма «от» = «до» в валюте кошелька. Общий фильтр не меняется, пока
+     * пользователь не нажмёт «Показать N» ([onActivityResult], [RequestSimilarFilter]).
+     */
     fun btnSimilarClick(view: View) {
         val similar = com.example.wallettransactions.DataItems.SimilarFilter.of(
-                mAccFrom, mAccTo, mComment.text.toString())
-        PeriodFilterState.get(this).presetFilter(this, similar.accountIds,
-                similar.kind, similar.searchText)
-
-        startActivity(Intent(this, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
-        finish()
+                mAccFrom, mAccTo, mComment.text.toString(), parseAmount(mAmount.text.toString()))
+        startActivityForResult(
+                FilterActivity.buildPresetIntent(this, similar.accountIds.joinToString(","),
+                        similar.kind, similar.searchText, similar.amount),
+                RequestSimilarFilter)
     }
 
     /**
@@ -1385,6 +1391,19 @@ class TransactionActivity : AppCompatActivity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+
+        if (requestCode == RequestSimilarFilter) {
+            // «Показать N» на экране «Фильтр»: тип, текст и суммы он уже записал в общий фильтр,
+            // счета приходят в ответе. «Назад» (не OK) ничего не меняет — остаёмся на операции.
+            if (resultCode == RESULT_OK) {
+                PeriodFilterState.get(this).setAccountIdsCsv(
+                        this, data?.getStringExtra(MainActivity.cFilterAccountList))
+                startActivity(Intent(this, MainActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+                finish()
+            }
+            return
+        }
 
         if (resultCode != RESULT_OK) return
         if (data == null) return
