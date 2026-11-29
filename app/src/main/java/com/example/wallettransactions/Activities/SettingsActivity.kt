@@ -85,6 +85,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var switchSummaryOtherExpanded: FrameLayout
     private lateinit var switchCatalogPanelWallets: FrameLayout
     private lateinit var switchCatalogPanelCategories: FrameLayout
+    private lateinit var switchAccountAllTime: FrameLayout
     private lateinit var switchIconUpload: FrameLayout
     private lateinit var rowIconUpload: View
     private lateinit var textIconUploadHint: TextView
@@ -118,6 +119,7 @@ class SettingsActivity : AppCompatActivity() {
         switchSummaryOtherExpanded = findViewById(R.id.switchSummaryOtherExpanded)
         switchCatalogPanelWallets = findViewById(R.id.switchCatalogPanelWallets)
         switchCatalogPanelCategories = findViewById(R.id.switchCatalogPanelCategories)
+        switchAccountAllTime = findViewById(R.id.switchAccountAllTime)
         switchIconUpload = findViewById(R.id.switchIconUpload)
         rowIconUpload = findViewById(R.id.rowIconUpload)
         textIconUploadHint = findViewById(R.id.textIconUploadHint)
@@ -151,6 +153,7 @@ class SettingsActivity : AppCompatActivity() {
         applySwitchState(switchSummaryOtherExpanded, AppSettings.isSummaryOtherExpanded(this))
         applySwitchState(switchCatalogPanelWallets, AppSettings.isCatalogPanelOpen(this, true))
         applySwitchState(switchCatalogPanelCategories, AppSettings.isCatalogPanelOpen(this, false))
+        applySwitchState(switchAccountAllTime, AppSettings.isAccountFilterAllTime(this))
         paintSortValues()
 
         paintRemindTime()
@@ -503,6 +506,12 @@ class SettingsActivity : AppCompatActivity() {
 
     fun onToggleCatalogPanelCategories(view: View) {
         AppSettings.setCatalogPanelOpen(this, false, toggleSwitch(switchCatalogPanelCategories))
+    }
+
+    /** «Все операции по счёту» (openspec rates-clear-and-similar-filter): читается при нажатии
+     *  кнопки фильтра на экране счёта, перезапуск экранов не нужен. */
+    fun onToggleAccountAllTime(view: View) {
+        AppSettings.setAccountFilterAllTime(this, toggleSwitch(switchAccountAllTime))
     }
 
     fun onPickWalletSort(view: View) {

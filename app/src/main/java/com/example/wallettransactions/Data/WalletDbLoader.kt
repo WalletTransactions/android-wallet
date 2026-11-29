@@ -970,7 +970,12 @@ object WalletDbLoader {
     }
 
     @JvmStatic
-    fun LoadLastRateDate(db: SQLiteDatabase, currencyPair: String): Date {
+    fun LoadLastRateDate(db: SQLiteDatabase, currencyPair: String): Date =
+        LoadLastRateDateOrNull(db, currencyPair) ?: Date()
+
+    /** Как [LoadLastRateDate], но у пары без курсов — null (период по умолчанию зависит от этого). */
+    @JvmStatic
+    fun LoadLastRateDateOrNull(db: SQLiteDatabase, currencyPair: String): Date? {
         // deleted_at IS NULL — с v72 мягко удалённый курс не должен считаться
         // "последним известным" (см. RateEditDialog.deleteRate).
         val sql = "SELECT MAX(cpr." + WalletContract.CurrencyPairRateEntry.COLUMN_DATE + ") max_date" +
@@ -985,7 +990,45 @@ object WalletDbLoader {
         try {
             if (cursor.moveToFirst() && !cursor.isNull(0))
                 return DateUtils.StrToDate(cursor.getString(0))
-            return Date()
+            return null
+        } finally {
+            cursor.close()
+        }
+    }
+
+    /**
+     * Даты первой и последней живой операции счёта (на любой из сторон) — для режима «Все
+     * операции по счёту» (openspec rates-clear-and-similar-filter). null — у счёта операций нет.
+     */
+    @JvmStatic
+    fun LoadAccountOperationRange(db: SQLiteDatabase, accountId: Int): Pair<Date, Date>? {
+        val cursor = db.rawQuery("SELECT MIN(" + WalletContract.OperationEntry.COLUMN_DATE + "), MAX(" +
+                WalletContract.OperationEntry.COLUMN_DATE + ") FROM " + WalletContract.OperationEntry.TABLE_NAME +
+                " WHERE (" + WalletContract.OperationEntry.COLUMN_FROM + " = ? OR " +
+                WalletContract.OperationEntry.COLUMN_TO + " = ?) AND " +
+                WalletContract.OperationEntry.COLUMN_DELETED_AT + " IS NULL",
+                arrayOf<String>(accountId.toString(), accountId.toString()))
+        try {
+            if (!cursor.moveToFirst() || cursor.isNull(0) || cursor.isNull(1)) return null
+            return Pair(DateUtils.StrToDate(cursor.getString(0)), DateUtils.StrToDate(cursor.getString(1)))
+        } finally {
+            cursor.close()
+        }
+    }
+
+    /**
+     * Сколько живых курсов у пары между датами `yyyy-MM-dd` включительно — для «Очистить
+     * историю» (чтобы не просить подтверждение там, где удалять нечего).
+     */
+    @JvmStatic
+    fun CountRatesInRange(db: SQLiteDatabase, pairId: Int, dateFrom: String, dateTo: String): Int {
+        val cursor = db.rawQuery("SELECT COUNT(*) FROM " + WalletContract.CurrencyPairRateEntry.TABLE_NAME +
+                " WHERE " + WalletContract.CurrencyPairRateEntry.COLUMN_CURRENCY_PAIR_RATE + " = ?" +
+                " AND substr(" + WalletContract.CurrencyPairRateEntry.COLUMN_DATE + ", 1, 10) BETWEEN ? AND ?" +
+                " AND " + WalletContract.CurrencyPairRateEntry.COLUMN_DELETED_AT + " IS NULL",
+                arrayOf<String>(pairId.toString(), dateFrom, dateTo))
+        try {
+            return if (cursor.moveToFirst()) cursor.getInt(0) else 0
         } finally {
             cursor.close()
         }

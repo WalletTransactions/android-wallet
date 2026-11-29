@@ -36,6 +36,7 @@ object AppSettings {
     private const val PREF_SUMMARY_OTHER_EXPANDED = "summaryOtherExpanded"
     private const val PREF_CATALOG_PANEL_WALLETS = "catalogPanelWallets"
     private const val PREF_CATALOG_PANEL_CATEGORIES = "catalogPanelCategories"
+    private const val PREF_ACCOUNT_FILTER_ALL_TIME = "accountFilterAllTime"
     private const val PREF_PICKER_WALLET_SORT = "pickerWalletSort"
     private const val PREF_PICKER_CATEGORY_SORT = "pickerCategorySort"
     private const val PREF_THEME_MODE = "themeMode"
@@ -180,6 +181,20 @@ object AppSettings {
         prefs(ctx).edit().putBoolean(
             if (wallets) PREF_CATALOG_PANEL_WALLETS else PREF_CATALOG_PANEL_CATEGORIES, open
         ).apply()
+    }
+
+    /**
+     * «Все операции по счёту» (openspec rates-clear-and-similar-filter): включённая настройка
+     * заставляет кнопку фильтра на экране кошелька и категории ставить период ленты от первой
+     * до последней операции счёта. По умолчанию выключена — период не трогается.
+     */
+    @JvmStatic
+    fun isAccountFilterAllTime(ctx: Context): Boolean =
+        prefs(ctx).getBoolean(PREF_ACCOUNT_FILTER_ALL_TIME, false)
+
+    @JvmStatic
+    fun setAccountFilterAllTime(ctx: Context, enabled: Boolean) {
+        prefs(ctx).edit().putBoolean(PREF_ACCOUNT_FILTER_ALL_TIME, enabled).apply()
     }
 
     /**

@@ -1319,6 +1319,26 @@ object WalletDbCRUD {
         db.insert(WalletContract.CurrencyPairRateEntry.TABLE_NAME, null, cv)
     }
 
+    /**
+     * Очистка истории курса пары за период (openspec rates-clear-and-similar-filter): мягкое
+     * удаление живых курсов пары между датами включительно — тот же приём, что у
+     * `RateEditDialog.doDeleteRate`: `deleted_at` вместо `DELETE`, триггер ставит dirty=1 и
+     * удаление доезжает до сервера следующим `/sync/push`. Другие пары и даты вне периода не
+     * затрагиваются. Даты — `yyyy-MM-dd`; у курса сравнивается только дата (первые 10 символов).
+     *
+     * @return сколько курсов удалено
+     */
+    @JvmStatic
+    fun DeleteRatesInRange(db: SQLiteDatabase, pairId: Int, dateFrom: String, dateTo: String): Int {
+        val cv = ContentValues()
+        cv.put(WalletContract.CurrencyPairRateEntry.COLUMN_DELETED_AT, System.currentTimeMillis())
+        return db.update(WalletContract.CurrencyPairRateEntry.TABLE_NAME, cv,
+                WalletContract.CurrencyPairRateEntry.COLUMN_CURRENCY_PAIR_RATE + "=? AND " +
+                        "substr(" + WalletContract.CurrencyPairRateEntry.COLUMN_DATE + ", 1, 10) BETWEEN ? AND ? AND " +
+                        WalletContract.CurrencyPairRateEntry.COLUMN_DELETED_AT + " IS NULL",
+                arrayOf<String>(pairId.toString(), dateFrom, dateTo))
+    }
+
     private fun getCurrencyPairIdBySymbol(db: SQLiteDatabase, symbol: String): Int {
         val c = db.rawQuery("SELECT _id FROM " + WalletContract.CurrencyPairEntry.TABLE_NAME +
                 " WHERE " + WalletContract.CurrencyPairEntry.COLUMN_SYMBOL + "=?" +

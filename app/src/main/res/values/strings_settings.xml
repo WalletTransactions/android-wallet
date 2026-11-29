@@ -23,6 +23,8 @@
     <string name="settings_catalog_panel_wallets">Filters panel: Wallets</string>
     <string name="settings_catalog_panel_categories">Filters panel: Categories</string>
     <string name="settings_catalog_panel_hint">expanded when the catalog opens</string>
+    <string name="settings_account_all_time">All operations of an account</string>
+    <string name="settings_account_all_time_hint">the filter button on a wallet or category shows operations for all time</string>
     <string name="settings_remind_time">every day at %1$02d:%2$02d</string>
 
     <string name="lock_timeout_now">Immediately</string>

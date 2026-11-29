@@ -68,4 +68,19 @@ class SimilarFilterTest {
         assertEquals(listOf(2), f.accountIds)
         assertEquals(DataFilter.OperationKind.all, f.kind)
     }
+
+    @Test
+    fun amount_isCarriedForExpenseAndTransfer() {
+        assertEquals(250.0, SimilarFilter.of(wallet(2), category(5), "молоко", 250.0).amount!!, 0.0)
+        assertEquals(1000.0, SimilarFilter.of(wallet(1), wallet(2), "", 1000.0).amount!!, 0.0)
+        assertEquals(12.34, SimilarFilter.of(category(7), wallet(2), "", 12.34).amount!!, 0.0)
+    }
+
+    @Test
+    fun amount_missingOrNotPositive_givesNoBounds() {
+        assertEquals(null, SimilarFilter.of(wallet(2), category(5), "x").amount)
+        assertEquals(null, SimilarFilter.of(wallet(2), category(5), "x", null).amount)
+        assertEquals(null, SimilarFilter.of(wallet(2), category(5), "x", 0.0).amount)
+        assertEquals(null, SimilarFilter.of(wallet(2), category(5), "x", -5.0).amount)
+    }
 }

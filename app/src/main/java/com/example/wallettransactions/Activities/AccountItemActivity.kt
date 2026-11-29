@@ -17,6 +17,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.example.wallettransactions.AdapterUtils
+import com.example.wallettransactions.AppSettings
 import com.example.wallettransactions.CategoryKindChips
 import com.example.wallettransactions.Data.WalletDbCRUD
 import com.example.wallettransactions.Data.WalletDbHelper
@@ -180,10 +181,23 @@ class AccountItemActivity : AppCompatActivity() {
      * только он. «Операции» поднимаются так же, как по тапу строки в «Кошельках» и «Отчётах».
      */
     fun btnFilterClick(view: View) {
-        PeriodFilterState.get(this).presetFilter(
+        val state = PeriodFilterState.get(this)
+        state.presetFilter(
             this,
             listOf(account.id), null, null
         )
+
+        // «Все операции по счёту» (openspec rates-clear-and-similar-filter): период — от первой
+        // до последней операции счёта; у счёта без операций остаётся прежним.
+        if (AppSettings.isAccountFilterAllTime(this)) {
+            val db = WalletDbHelper(this).readableDatabase
+            val range = try {
+                WalletDbLoader.LoadAccountOperationRange(db, account.id)
+            } finally {
+                db.close()
+            }
+            if (range != null) state.setPeriod(this, range.first, range.second)
+        }
 
         startActivity(
             Intent(this, MainActivity::class.java)

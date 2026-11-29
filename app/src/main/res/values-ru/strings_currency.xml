@@ -53,6 +53,15 @@
     <string name="rate_not_found">Курс не найден</string>
     <string name="rate_delete_question">Удалить курс?</string>
     <string name="rate_deleted">Курс удален</string>
+
+    <!-- Очистка истории курса за период (openspec rates-clear-and-similar-filter) -->
+    <string name="rates_clear_button_description">Очистить историю</string>
+    <string name="rates_clear_title">Очистить историю</string>
+    <string name="rates_clear_action">Очистить</string>
+    <string name="rates_clear_confirm">Удалить курсы %1$s с %2$s по %3$s?</string>
+    <string name="rates_clear_done">Удалено курсов: %1$d</string>
+    <string name="rates_clear_none">Нет курсов за период</string>
+    <string name="rates_clear_check_dates">Проверьте даты</string>
     <string name="rate_error_delete">Ошибка при удалении: %1$s</string>
 
     <!-- Маршруты пересчёта валют (openspec currency-conversion-routes) -->

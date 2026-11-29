@@ -510,22 +510,67 @@ class WalletDbHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME
 
         db.execSQL("DROP table IF EXISTS "+ WalletContract.CurrencyPairRateEntry.TABLE_NAME)
 
-        db.execSQL("CREATE TABLE " + WalletContract.CurrencyPairRateEntry.TABLE_NAME + " (\n" +
-                WalletContract.CurrencyPairRateEntry.COLUMN_CURRENCY_PAIR_RATE + " integer, \n" +
-                WalletContract.CurrencyPairRateEntry.COLUMN_DATE  + " DATETIME, \n" +
-                WalletContract.CurrencyPairRateEntry.COLUMN_RATE + " DECIMAL(12,5), \n" +
-                SYNC_COLUMNS_DDL + ", \n" +
-                " CONSTRAINT pk_currency_pair_rate PRIMARY KEY  (\n" +
-                WalletContract.CurrencyPairRateEntry.COLUMN_CURRENCY_PAIR_RATE +
-                ", "+ WalletContract.CurrencyPairRateEntry.COLUMN_DATE +
-                "), \n" +
-                " CONSTRAINT fk_currency_pair_rate_currency_pair_id FOREIGN KEY (\n" +
-                WalletContract.CurrencyPairRateEntry.COLUMN_CURRENCY_PAIR_RATE +
-                ") REFERENCES "+WalletContract.CurrencyPairEntry.TABLE_NAME+" (\n" +
-                WalletContract.CurrencyPairEntry._ID+")" +
-                ");")
+        db.execSQL("CREATE TABLE " + WalletContract.CurrencyPairRateEntry.TABLE_NAME + " (" +
+                currencyPairRateTableBody() + ");")
+        createRateLiveIndex(db)
 
         createCurrencyConversionTable(db)
+    }
+
+    /**
+     * Тело `currency_pair_rate` с v95 — без PRIMARY KEY: мягко удалённая строка не должна
+     * занимать дату (openspec rates-clear-and-similar-filter). Один живой курс на дату держит
+     * [createRateLiveIndex].
+     */
+    private fun currencyPairRateTableBody(): String =
+        WalletContract.CurrencyPairRateEntry.COLUMN_CURRENCY_PAIR_RATE + " integer, \n" +
+                WalletContract.CurrencyPairRateEntry.COLUMN_DATE + " DATETIME, \n" +
+                WalletContract.CurrencyPairRateEntry.COLUMN_RATE + " DECIMAL(12,5), \n" +
+                SYNC_COLUMNS_DDL + ", \n" +
+                " CONSTRAINT fk_currency_pair_rate_currency_pair_id FOREIGN KEY (\n" +
+                WalletContract.CurrencyPairRateEntry.COLUMN_CURRENCY_PAIR_RATE +
+                ") REFERENCES " + WalletContract.CurrencyPairEntry.TABLE_NAME + " (\n" +
+                WalletContract.CurrencyPairEntry._ID + ")"
+
+    /** Один живой курс на (пару, дату) — как `uq_currency_pair_rate_ledger` на сервере. */
+    private fun createRateLiveIndex(db: SQLiteDatabase) {
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS uq_currency_pair_rate_live ON " +
+                WalletContract.CurrencyPairRateEntry.TABLE_NAME + " (" +
+                WalletContract.CurrencyPairRateEntry.COLUMN_CURRENCY_PAIR_RATE + ", " +
+                WalletContract.CurrencyPairRateEntry.COLUMN_DATE + ") WHERE " +
+                WalletContract.CurrencyPairRateEntry.COLUMN_DELETED_AT + " IS NULL")
+    }
+
+    /**
+     * v95 (openspec rates-clear-and-similar-filter): снимает PRIMARY KEY `(пара, дата)` с
+     * `currency_pair_rate` — из-за него удалённый курс занимал дату, и новый курс на неё не
+     * вставлялся, а входящая с сервера пара «удалённый + живой» на одну дату теряла вторую
+     * строку. Пересборка по образцу [rebuildTableWithoutInlineUnique] (у таблицы нет `_id`,
+     * поэтому отдельная функция): старая — в сторону, новая — под старым именем, перенос,
+     * удаление старой, затем индекс, `uuid`-индекс, триггеры и вьюхи — они уходили вместе со
+     * старой таблицей.
+     */
+    private fun rebuildRateTableWithoutPk(db: SQLiteDatabase) {
+        val table = WalletContract.CurrencyPairRateEntry.TABLE_NAME
+        val oldTable = table + "_pre_v95"
+        val columns = arrayOf(WalletContract.CurrencyPairRateEntry.COLUMN_CURRENCY_PAIR_RATE,
+                WalletContract.CurrencyPairRateEntry.COLUMN_DATE,
+                WalletContract.CurrencyPairRateEntry.COLUMN_RATE,
+                "uuid", "dirty", "deleted_at", "updated_by_device")
+        val columnList = TextUtils.join(", ", columns)
+
+        db.execSQL("ALTER TABLE " + table + " RENAME TO " + oldTable)
+        db.execSQL("CREATE TABLE " + table + " (" + currencyPairRateTableBody() + ")")
+        db.execSQL("INSERT INTO " + table + " (" + columnList + ") SELECT " + columnList + " FROM " + oldTable)
+        db.execSQL("DROP TABLE " + oldTable)
+
+        createRateLiveIndex(db)
+        createUuidIndex(db, table)
+        createDirtyTrigger(db, table,
+                WalletContract.CurrencyPairRateEntry.COLUMN_CURRENCY_PAIR_RATE,
+                WalletContract.CurrencyPairRateEntry.COLUMN_DATE)
+        createDerivedRatesTriggers(db)
+        CreateViews(db)
     }
 
     /**
@@ -1173,6 +1218,11 @@ amount_tc DECIMAL(15,2), comment TEXT NOT NULL);
                 // шаблонами с расписанием и одним шагом «остаток»; recurring_operation удаляется.
                 migrateRecurringToTemplatesV94(db)
             }
+            if (oldVersion < 95) {
+                // v95 (openspec rates-clear-and-similar-filter): ключ курса — частичный
+                // уникальный индекс вместо PK, см. rebuildRateTableWithoutPk.
+                rebuildRateTableWithoutPk(db)
+            }
             return
         }
         // Full recreate for pre-68 databases
@@ -1373,7 +1423,7 @@ REFERENCES icons (_id));*/
         // Видны DbInit: он сверяет версию файла, не открывая базу через helper.
         const val DATABASE_NAME = "wallet.db"
 
-        const val DATABASE_VERSION = 94
+        const val DATABASE_VERSION = 95
 
         /** v94: физически удалённый счёт уносит ссылающиеся на него шаблоны целиком. */
         const val TRIGGER_TEMPLATE_ACCOUNT_DELETE = "operation_template_account_delete"

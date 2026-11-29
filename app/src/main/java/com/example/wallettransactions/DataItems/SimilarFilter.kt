@@ -12,7 +12,12 @@ class SimilarFilter private constructor(
     val accountIds: List<Int>,
     val kind: DataFilter.OperationKind,
     /** Пустая строка — комментария нет, в фильтр текст не идёт. */
-    val searchText: String
+    val searchText: String,
+    /**
+     * Сумма операции в валюте кошелька: идёт в границы «от» и «до» фильтра одинаковой. null —
+     * суммы нет (не введена или нулевая), границы пусты.
+     */
+    val amount: Double? = null
 ) {
 
     companion object {
@@ -20,9 +25,12 @@ class SimilarFilter private constructor(
          * @param from    счёт «откуда»; null — сторона ещё не выбрана, её просто нет в фильтре
          * @param to      счёт «куда»
          * @param comment текст комментария как на экране; пробелы по краям не считаются
+         * @param amount  сумма со стороны «откуда» (у перевода — списание) в валюте кошелька;
+         *                null или не больше нуля — в фильтр не идёт
          */
         @JvmStatic
-        fun of(from: AccountItem?, to: AccountItem?, comment: String?): SimilarFilter {
+        @JvmOverloads
+        fun of(from: AccountItem?, to: AccountItem?, comment: String?, amount: Double? = null): SimilarFilter {
             val ids = ArrayList<Int>()
             // Категории — первыми: порядок id в фильтре совпадает с порядком выбора на форме.
             addIfCategory(ids, from)
@@ -31,7 +39,8 @@ class SimilarFilter private constructor(
             addIfWallet(ids, to)
 
             val text = if (comment == null) "" else comment.trim()
-            return SimilarFilter(ids, kindOf(from, to), text)
+            val positiveAmount = if (amount != null && amount > 0.0) amount else null
+            return SimilarFilter(ids, kindOf(from, to), text, positiveAmount)
         }
 
         /**

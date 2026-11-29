@@ -25,6 +25,8 @@
     <string name="settings_catalog_panel_wallets">Панель фильтров: Кошельки</string>
     <string name="settings_catalog_panel_categories">Панель фильтров: Категории</string>
     <string name="settings_catalog_panel_hint">развёрнута при открытии справочника</string>
+    <string name="settings_account_all_time">Все операции по счёту</string>
+    <string name="settings_account_all_time_hint">кнопка фильтра на экране кошелька или категории показывает операции за всё время</string>
     <string name="settings_remind_time">каждый день в %1$02d:%2$02d</string>
 
     <string name="lock_timeout_now">Сразу</string>
