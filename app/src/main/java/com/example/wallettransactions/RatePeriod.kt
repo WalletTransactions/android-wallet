@@ -16,8 +16,11 @@ object RatePeriod {
      * Период при открытии истории курса.
      *
      * - курсов нет — «год назад — сегодня»;
-     * - последний курс не старше года — «последний минус месяц — последний»;
+     * - последний курс не старше года — «последний минус год — последний»;
      * - последний курс старше года — «последний — сегодня».
+     *
+     * Тот же период подставляется в диалог «Загрузка котировок»: по умолчанию грузится то, что
+     * видно на экране.
      *
      * Ровно год назад ещё считается свежим: сравнение по календарным дням, без времени.
      *
@@ -31,14 +34,7 @@ object RatePeriod {
 
         val last = startOfDay(lastRateDate)
         if (last.before(yearAgo)) return Range(last, todayDay)
-        return Range(shift(last, Calendar.MONTH, -1), last)
-    }
-
-    /** Период по умолчанию в диалоге «Загрузка котировок»: месяц до сегодня. */
-    @JvmStatic
-    fun downloadDefault(today: Date): Range {
-        val todayDay = startOfDay(today)
-        return Range(shift(todayDay, Calendar.MONTH, -1), todayDay)
+        return Range(shift(last, Calendar.YEAR, -1), last)
     }
 
     private fun startOfDay(date: Date): Date {

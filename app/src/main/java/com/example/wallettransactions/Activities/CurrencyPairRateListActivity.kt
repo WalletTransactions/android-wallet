@@ -192,10 +192,9 @@ class CurrencyPairRateListActivity : AppCompatActivity() {
         downloadSourceIndex = defaultSourceIndex(pair)
         sourceValue.text = rateSources()[downloadSourceIndex]
 
-        // Период загрузки по умолчанию — месяц до сегодня, независимо от периода экрана.
-        val downloadPeriod = RatePeriod.downloadDefault(Date())
-        downloadDateFrom.time = downloadPeriod.from
-        downloadDateTo.time = downloadPeriod.to
+        // Период загрузки по умолчанию — тот же, что сейчас показан на экране (по умолчанию год).
+        downloadDateFrom.time = fragmentDatePeriod.getDateFrom()
+        downloadDateTo.time = fragmentDatePeriod.getDateTo()
 
         val displayFmt = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault())
         inputFrom.setText(displayFmt.format(downloadDateFrom.time))
