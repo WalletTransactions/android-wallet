@@ -5,7 +5,7 @@ import org.junit.Test
 import java.text.SimpleDateFormat
 import java.util.Date
 
-/** openspec rates-clear-and-similar-filter, задачи 1.1 и 1.3: периоды по умолчанию истории курса и загрузки. */
+/** Период по умолчанию истории курса: год до последнего курса (openspec rates-year-default). */
 class RatePeriodTest {
 
     private val fmt = SimpleDateFormat("yyyy-MM-dd")
@@ -23,8 +23,8 @@ class RatePeriodTest {
     }
 
     @Test
-    fun lastRateAWeekAgoKeepsMonthBeforeIt() {
-        assertRange("2026-10-04", "2026-11-04", RatePeriod.defaultFor(d("2026-11-04"), d("2026-11-11")))
+    fun lastRateAWeekAgoKeepsYearBeforeIt() {
+        assertRange("2025-11-04", "2026-11-04", RatePeriod.defaultFor(d("2026-11-04"), d("2026-11-11")))
     }
 
     @Test
@@ -34,16 +34,11 @@ class RatePeriodTest {
 
     @Test
     fun exactlyOneYearAgoIsStillFresh() {
-        assertRange("2025-10-28", "2025-11-28", RatePeriod.defaultFor(d("2025-11-28"), d("2026-11-28")))
+        assertRange("2024-11-28", "2025-11-28", RatePeriod.defaultFor(d("2025-11-28"), d("2026-11-28")))
     }
 
     @Test
     fun dayBeforeOneYearIsStale() {
         assertRange("2025-11-27", "2026-11-28", RatePeriod.defaultFor(d("2025-11-27"), d("2026-11-28")))
-    }
-
-    @Test
-    fun downloadDefaultIsMonthBeforeToday() {
-        assertRange("2026-10-28", "2026-11-28", RatePeriod.downloadDefault(d("2026-11-28")))
     }
 }
