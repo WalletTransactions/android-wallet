@@ -149,6 +149,49 @@ class NavRailLayoutTest {
         }
     }
 
+    // ── колонка содержимого (задачи 2.1–2.2, «Ограничение ширины содержимого») ──
+
+    /** Вкладки с колонкой ограниченной ширины; «Отчёты» — этап 3 (две колонки). */
+    private val columnTabs = listOf(MainActivity::class.java, AccountActivity::class.java, MoreActivity::class.java)
+
+    @Test
+    @Config(qualifiers = "sw800dp-w1280dp-h728dp-land-mdpi")
+    fun n8000Landscape_contentColumn640_centeredInRightPart() {
+        assertColumn(expectedWidthDp = 640)
+    }
+
+    @Test
+    @Config(qualifiers = "sw800dp-w800dp-h1208dp-port-mdpi")
+    fun n8000Portrait_contentColumn640() {
+        assertColumn(expectedWidthDp = 640)
+    }
+
+    @Test
+    @Config(qualifiers = "sw411dp-w915dp-h411dp-land-xxhdpi")
+    fun phoneLandscape_contentFullWidth() {
+        assertColumn(expectedWidthDp = null)
+    }
+
+    private fun assertColumn(expectedWidthDp: Int?) {
+        for (cls in columnTabs) {
+            val c = open(cls)
+            val a = c.get()
+            val name = cls.simpleName
+            val column = a.findViewById<ViewGroup>(R.id.contentColumn)
+            val content = column.getChildAt(0)
+            if (expectedWidthDp == null) {
+                assertEquals("$name: на телефоне без ограничения", column.width, content.width)
+            } else {
+                val px = (expectedWidthDp * a.resources.displayMetrics.density).toInt()
+                assertEquals("$name: колонка ${expectedWidthDp}dp", px, content.width)
+                val left = content.left
+                val right = column.width - content.right
+                assertTrue("$name: по центру ($left / $right)", Math.abs(left - right) <= 1)
+            }
+            c.stop().destroy()
+        }
+    }
+
     // ── помощники ───────────────────────────────────────────────────────────
 
     /**

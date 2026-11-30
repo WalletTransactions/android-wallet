@@ -16,4 +16,7 @@
          нижняя панель прежней высоты; на планшете в альбоме — values-sw480dp-land. -->
     <dimen name="nav_rail_width">0dp</dimen>
     <dimen name="bottom_nav_height">76dp</dimen>
+    <!-- Ширина колонки содержимого (Views/MaxWidthLayout): 0 — без ограничения (телефон),
+         640dp на широком экране — values-sw480dp. -->
+    <dimen name="content_max_width">0dp</dimen>
 </resources>
