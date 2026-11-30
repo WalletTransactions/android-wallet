@@ -7,198 +7,209 @@
   экран activity_integrations.xml, здесь на него одна строка; рядом — «Открыть веб-версию».
   «Импорт из файла» с 2026-11-11 живёт в «Настройках» → «Данные», рядом с экспортом.
 -->
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Корень: рельса слева (ширина 0 на телефоне) + прежнее содержимое (openspec tablet-layout). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/colorBackground">
+    android:background="@color/colorBackground"
+    android:orientation="horizontal">
 
-    <TextView
-        android:id="@+id/title"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingLeft="18dp"
-        android:paddingRight="18dp"
-        android:paddingTop="10dp"
-        android:paddingBottom="12dp"
-        android:text="@string/activity_more_title_text"
-        android:textSize="25sp"
-        android:textStyle="bold"
-        android:fontFamily="@font/caprasimo"
-        android:textColor="@color/colorTextPrimary"/>
+    <include layout="@layout/view_nav_rail"/>
 
-    <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_below="@id/title"
-        android:layout_above="@id/bottomNav"
-        android:paddingLeft="18dp"
-        android:paddingRight="18dp">
+    <RelativeLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="@color/colorBackground">
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingBottom="24dp">
+            android:paddingLeft="18dp"
+            android:paddingRight="18dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="12dp"
+            android:text="@string/activity_more_title_text"
+            android:textSize="25sp"
+            android:textStyle="bold"
+            android:fontFamily="@font/caprasimo"
+            android:textColor="@color/colorTextPrimary"/>
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/title"
+            android:layout_above="@id/bottomNav"
+            android:paddingLeft="18dp"
+            android:paddingRight="18dp">
 
             <LinearLayout
-                android:id="@+id/rowAccountsCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:background="@drawable/bg_card"
-                android:layout_marginBottom="14dp">
+                android:paddingBottom="24dp">
 
-                <LinearLayout android:id="@+id/rowAccounts" style="@style/MoreRow" android:onClick="onMoreAccounts">
-                    <TextView style="@style/MoreRowGlyph" android:text="▤"/>
-                    <TextView style="@style/MoreRowLabel" android:text="@string/activity_more_text_1"/>
-                    <ImageView style="@style/MoreRowChevron"/>
-                </LinearLayout>
-                <View style="@style/MoreRowDivider"/>
+                <LinearLayout
+                    android:id="@+id/rowAccountsCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_card"
+                    android:layout_marginBottom="14dp">
 
-                <!-- Долги (openspec debts) -->
-                <LinearLayout android:id="@+id/rowDebts" style="@style/MoreRow" android:onClick="onMoreDebts">
-                    <TextView style="@style/MoreRowGlyph" android:text="⇆"/>
-                    <TextView style="@style/MoreRowLabel" android:text="@string/debts_title"/>
-                    <ImageView style="@style/MoreRowChevron"/>
-                </LinearLayout>
-                <View style="@style/MoreRowDivider"/>
-
-                <LinearLayout android:id="@+id/rowTemplates" style="@style/MoreRow" android:onClick="onMoreTemplates">
-                    <TextView style="@style/MoreRowGlyph" android:text="↻"/>
-                    <TextView style="@style/MoreRowLabel" android:text="@string/activity_more_text_2"/>
-                    <ImageView style="@style/MoreRowChevron"/>
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- Трата своими словами через wallet-ai (AiActivity). Активен, только если
-                 есть вход в аккаунт и сервер говорит, что ИИ включён (MoreActivity.refreshAiRow);
-                 иначе неактивен, причина — подписью. -->
-            <LinearLayout
-                android:id="@+id/rowAiCard"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/bg_card"
-                android:layout_marginBottom="14dp">
-
-                <LinearLayout android:id="@+id/rowAi" style="@style/MoreRow" android:onClick="onMoreAi">
-                    <TextView style="@style/MoreRowGlyph" android:text="✦"/>
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-                        <TextView
-                            style="@style/MoreRowLabel"
-                            android:layout_width="match_parent"
-                            android:layout_weight="0"
-                            android:text="@string/activity_more_text_3"/>
-                        <TextView
-                            android:id="@+id/rowAiHint"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:paddingStart="13dp"
-                            android:textSize="12.5sp"
-                            android:textColor="@color/colorTextSecondary"
-                            android:text="@string/activity_more_row_ai_hint_text"/>
+                    <LinearLayout android:id="@+id/rowAccounts" style="@style/MoreRow" android:onClick="onMoreAccounts">
+                        <TextView style="@style/MoreRowGlyph" android:text="▤"/>
+                        <TextView style="@style/MoreRowLabel" android:text="@string/activity_more_text_1"/>
+                        <ImageView style="@style/MoreRowChevron"/>
                     </LinearLayout>
-                    <ImageView style="@style/MoreRowChevron"/>
-                </LinearLayout>
-            </LinearLayout>
+                    <View style="@style/MoreRowDivider"/>
 
-            <!-- «Вопрос по приложению» (DocsAssistantActivity): скрыт, пока GET /api/docs/status
-                 не ответит 200 (MoreActivity.refreshDocsRow); openspec docs-assistant. -->
-            <LinearLayout
-                android:id="@+id/rowDocsCard"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/bg_card"
-                android:layout_marginBottom="14dp"
-                android:visibility="gone">
-
-                <LinearLayout android:id="@+id/rowDocs" style="@style/MoreRow" android:onClick="onMoreDocs">
-                    <TextView style="@style/MoreRowGlyph" android:text="?"/>
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-                        <TextView
-                            style="@style/MoreRowLabel"
-                            android:layout_width="match_parent"
-                            android:layout_weight="0"
-                            android:text="@string/more_docs_title"/>
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:paddingStart="13dp"
-                            android:textSize="12.5sp"
-                            android:textColor="@color/colorTextSecondary"
-                            android:text="@string/more_docs_hint"/>
+                    <!-- Долги (openspec debts) -->
+                    <LinearLayout android:id="@+id/rowDebts" style="@style/MoreRow" android:onClick="onMoreDebts">
+                        <TextView style="@style/MoreRowGlyph" android:text="⇆"/>
+                        <TextView style="@style/MoreRowLabel" android:text="@string/debts_title"/>
+                        <ImageView style="@style/MoreRowChevron"/>
                     </LinearLayout>
-                    <ImageView style="@style/MoreRowChevron"/>
+                    <View style="@style/MoreRowDivider"/>
+
+                    <LinearLayout android:id="@+id/rowTemplates" style="@style/MoreRow" android:onClick="onMoreTemplates">
+                        <TextView style="@style/MoreRowGlyph" android:text="↻"/>
+                        <TextView style="@style/MoreRowLabel" android:text="@string/activity_more_text_2"/>
+                        <ImageView style="@style/MoreRowChevron"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Трата своими словами через wallet-ai (AiActivity). Активен, только если
+                     есть вход в аккаунт и сервер говорит, что ИИ включён (MoreActivity.refreshAiRow);
+                     иначе неактивен, причина — подписью. -->
+                <LinearLayout
+                    android:id="@+id/rowAiCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_card"
+                    android:layout_marginBottom="14dp">
+
+                    <LinearLayout android:id="@+id/rowAi" style="@style/MoreRow" android:onClick="onMoreAi">
+                        <TextView style="@style/MoreRowGlyph" android:text="✦"/>
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+                            <TextView
+                                style="@style/MoreRowLabel"
+                                android:layout_width="match_parent"
+                                android:layout_weight="0"
+                                android:text="@string/activity_more_text_3"/>
+                            <TextView
+                                android:id="@+id/rowAiHint"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:paddingStart="13dp"
+                                android:textSize="12.5sp"
+                                android:textColor="@color/colorTextSecondary"
+                                android:text="@string/activity_more_row_ai_hint_text"/>
+                        </LinearLayout>
+                        <ImageView style="@style/MoreRowChevron"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- «Вопрос по приложению» (DocsAssistantActivity): скрыт, пока GET /api/docs/status
+                     не ответит 200 (MoreActivity.refreshDocsRow); openspec docs-assistant. -->
+                <LinearLayout
+                    android:id="@+id/rowDocsCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_card"
+                    android:layout_marginBottom="14dp"
+                    android:visibility="gone">
+
+                    <LinearLayout android:id="@+id/rowDocs" style="@style/MoreRow" android:onClick="onMoreDocs">
+                        <TextView style="@style/MoreRowGlyph" android:text="?"/>
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+                            <TextView
+                                style="@style/MoreRowLabel"
+                                android:layout_width="match_parent"
+                                android:layout_weight="0"
+                                android:text="@string/more_docs_title"/>
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:paddingStart="13dp"
+                                android:textSize="12.5sp"
+                                android:textColor="@color/colorTextSecondary"
+                                android:text="@string/more_docs_hint"/>
+                        </LinearLayout>
+                        <ImageView style="@style/MoreRowChevron"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Сервер, Google, Telegram, синхронизация — отдельный экран
+                     «Интеграции» (IntegrationsActivity), до 2026-10-11 стояли блоком здесь. -->
+                <LinearLayout
+                    android:id="@+id/rowIntegrationsCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_card"
+                    android:layout_marginBottom="14dp">
+
+                    <LinearLayout android:id="@+id/rowIntegrations" style="@style/MoreRow" android:onClick="onMoreIntegrations">
+                        <TextView style="@style/MoreRowGlyph" android:text="⇄"/>
+                        <TextView style="@style/MoreRowLabel" android:text="@string/activity_more_text_4"/>
+                        <ImageView style="@style/MoreRowChevron"/>
+                    </LinearLayout>
+                    <View style="@style/MoreRowDivider"/>
+
+                    <!-- Веб-версия — с «Интеграций» сюда (2026-11-11): нужна чаще, чем остальное
+                         там. Открывает «Адрес сервера» (тот же гейтвей) в браузере. -->
+                    <LinearLayout android:id="@+id/rowOpenWeb" style="@style/MoreRow" android:onClick="onMoreOpenWeb">
+                        <TextView style="@style/MoreRowGlyph" android:text="◎"/>
+                        <TextView style="@style/MoreRowLabel" android:text="@string/activity_integrations_text_5"/>
+                        <ImageView style="@style/MoreRowChevron"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/moreList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/bg_card"
+                    android:layout_marginBottom="14dp">
+
+                    <!-- Каждая строка — copy более_item_layout.xml, здесь для наглядности статично.
+                         Последняя строка группы без нижнего разделителя. -->
+                    <LinearLayout android:id="@+id/rowRates" style="@style/MoreRow" android:onClick="onMoreRates">
+                        <TextView style="@style/MoreRowGlyph" android:text="⇅"/>
+                        <TextView style="@style/MoreRowLabel" android:text="@string/activity_more_text_5"/>
+                        <ImageView style="@style/MoreRowChevron"/>
+                    </LinearLayout>
+                    <View style="@style/MoreRowDivider"/>
+
+                    <LinearLayout android:id="@+id/rowIcons" style="@style/MoreRow" android:onClick="onMoreIcons">
+                        <TextView style="@style/MoreRowGlyph" android:text="▦"/>
+                        <TextView style="@style/MoreRowLabel" android:text="@string/activity_more_text_6"/>
+                        <ImageView style="@style/MoreRowChevron"/>
+                    </LinearLayout>
+                    <View style="@style/MoreRowDivider"/>
+
+                    <LinearLayout android:id="@+id/rowSettings" style="@style/MoreRow" android:onClick="onMoreSettings">
+                        <TextView style="@style/MoreRowGlyph" android:text="⛭"/>
+                        <TextView style="@style/MoreRowLabel" android:text="@string/activity_more_text_8"/>
+                        <ImageView style="@style/MoreRowChevron"/>
+                    </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
+        </ScrollView>
 
-            <!-- Сервер, Google, Telegram, синхронизация — отдельный экран
-                 «Интеграции» (IntegrationsActivity), до 2026-10-11 стояли блоком здесь. -->
-            <LinearLayout
-                android:id="@+id/rowIntegrationsCard"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/bg_card"
-                android:layout_marginBottom="14dp">
-
-                <LinearLayout android:id="@+id/rowIntegrations" style="@style/MoreRow" android:onClick="onMoreIntegrations">
-                    <TextView style="@style/MoreRowGlyph" android:text="⇄"/>
-                    <TextView style="@style/MoreRowLabel" android:text="@string/activity_more_text_4"/>
-                    <ImageView style="@style/MoreRowChevron"/>
-                </LinearLayout>
-                <View style="@style/MoreRowDivider"/>
-
-                <!-- Веб-версия — с «Интеграций» сюда (2026-11-11): нужна чаще, чем остальное
-                     там. Открывает «Адрес сервера» (тот же гейтвей) в браузере. -->
-                <LinearLayout android:id="@+id/rowOpenWeb" style="@style/MoreRow" android:onClick="onMoreOpenWeb">
-                    <TextView style="@style/MoreRowGlyph" android:text="◎"/>
-                    <TextView style="@style/MoreRowLabel" android:text="@string/activity_integrations_text_5"/>
-                    <ImageView style="@style/MoreRowChevron"/>
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/moreList"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="@drawable/bg_card"
-                android:layout_marginBottom="14dp">
-
-                <!-- Каждая строка — copy более_item_layout.xml, здесь для наглядности статично.
-                     Последняя строка группы без нижнего разделителя. -->
-                <LinearLayout android:id="@+id/rowRates" style="@style/MoreRow" android:onClick="onMoreRates">
-                    <TextView style="@style/MoreRowGlyph" android:text="⇅"/>
-                    <TextView style="@style/MoreRowLabel" android:text="@string/activity_more_text_5"/>
-                    <ImageView style="@style/MoreRowChevron"/>
-                </LinearLayout>
-                <View style="@style/MoreRowDivider"/>
-
-                <LinearLayout android:id="@+id/rowIcons" style="@style/MoreRow" android:onClick="onMoreIcons">
-                    <TextView style="@style/MoreRowGlyph" android:text="▦"/>
-                    <TextView style="@style/MoreRowLabel" android:text="@string/activity_more_text_6"/>
-                    <ImageView style="@style/MoreRowChevron"/>
-                </LinearLayout>
-                <View style="@style/MoreRowDivider"/>
-
-                <LinearLayout android:id="@+id/rowSettings" style="@style/MoreRow" android:onClick="onMoreSettings">
-                    <TextView style="@style/MoreRowGlyph" android:text="⛭"/>
-                    <TextView style="@style/MoreRowLabel" android:text="@string/activity_more_text_8"/>
-                    <ImageView style="@style/MoreRowChevron"/>
-                </LinearLayout>
-            </LinearLayout>
-        </LinearLayout>
-    </ScrollView>
-
-    <include android:id="@+id/bottomNav" layout="@layout/view_bottom_nav"/>
-</RelativeLayout>
+        <include android:id="@+id/bottomNav" layout="@layout/view_bottom_nav"/>
+    </RelativeLayout>
+</LinearLayout>

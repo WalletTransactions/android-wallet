@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Планшет в альбоме (openspec tablet-layout, D1): наименьшая сторона ≥ 480dp.
+  Порог не привычный sw600dp: Samsung N8000 при 160 dpi — 800×500 dp.
+  Вместо нижней панели — боковая рельса слева (view_nav_rail).
+-->
+<resources>
+    <dimen name="nav_rail_width">88dp</dimen>
+    <dimen name="bottom_nav_height">0dp</dimen>
+</resources>

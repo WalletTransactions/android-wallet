@@ -8,109 +8,120 @@
   (wallet_balance_item_layout.xml). Кошельки и категории заводятся только в
   справочнике «Ещё» → «Кошельки и категории» (AccountPickerActivity).
 -->
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Корень: рельса слева (ширина 0 на телефоне) + прежнее содержимое (openspec tablet-layout). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/colorBackground"
+    android:orientation="horizontal"
     tools:context=".Activities.AccountActivity">
 
-    <LinearLayout
-        android:id="@+id/headerRow"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingLeft="18dp"
-        android:paddingRight="18dp"
-        android:paddingTop="10dp"
-        android:paddingBottom="12dp">
+    <include layout="@layout/view_nav_rail"/>
 
-        <include layout="@layout/view_tab_title"/>
-
-        <include layout="@layout/view_tab_actions"/>
-    </LinearLayout>
-
-    <!--
-      Как на «Операциях»: список прокручивается сам, а сводка периода и блок чипов уезжают
-      вверх через AppBarLayout. Они остаются в дереве окна, поэтому findViewById из
-      BaseTabActivity их находит. Строка с заголовком и кнопками (headerRow) стоит на месте.
-    -->
-    <androidx.coordinatorlayout.widget.CoordinatorLayout
-        android:id="@+id/scrollable"
-        android:layout_width="match_parent"
+    <RelativeLayout
+        android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_below="@id/headerRow"
-        android:layout_above="@id/bottomNav">
+        android:layout_weight="1"
+        android:background="@color/colorBackground">
 
-        <com.google.android.material.appbar.AppBarLayout
-            android:id="@+id/summaryBar"
+        <LinearLayout
+            android:id="@+id/headerRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@android:color/transparent"
-            android:stateListAnimator="@null"
-            app:elevation="0dp">
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="18dp"
+            android:paddingRight="18dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="12dp">
 
-            <!-- layout_width/height обязательны: без них <include> не применит scrollFlags. -->
-            <include
-                layout="@layout/view_period_summary"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:layout_scrollFlags="scroll"/>
+            <include layout="@layout/view_tab_title"/>
 
-            <!-- Чипы секций и «Показывать архивные» (openspec wallets-filter-and-debt-autoarchive):
-                 только таб «Кошельки», в общий фильтр шапки не входят; чипы красит AccountActivity. -->
-            <LinearLayout
-                android:id="@+id/walletsFilterBlock"
-                app:layout_scrollFlags="scroll"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingLeft="18dp"
-                android:paddingRight="18dp">
+            <include layout="@layout/view_tab_actions"/>
+        </LinearLayout>
 
-                <LinearLayout
-                    android:id="@+id/walletsChipsRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:orientation="horizontal"
-                    android:visibility="gone">
-
-                    <TextView
-                        android:id="@+id/walletsChipLiquid"
-                        style="@style/FilterChip"
-                        android:text="@string/wallets_section_liquid"/>
-
-                    <TextView
-                        android:id="@+id/walletsChipCapital"
-                        style="@style/FilterChip"
-                        android:text="@string/wallets_section_capital"/>
-
-                    <TextView
-                        android:id="@+id/walletsChipDebts"
-                        style="@style/FilterChip"
-                        android:layout_marginEnd="0dp"
-                        android:text="@string/debts_title"/>
-                </LinearLayout>
-            </LinearLayout>
-
-        </com.google.android.material.appbar.AppBarLayout>
-
-        <ListView
-            android:id="@+id/listWallets"
+        <!--
+          Как на «Операциях»: список прокручивается сам, а сводка периода и блок чипов уезжают
+          вверх через AppBarLayout. Они остаются в дереве окна, поэтому findViewById из
+          BaseTabActivity их находит. Строка с заголовком и кнопками (headerRow) стоит на месте.
+        -->
+        <androidx.coordinatorlayout.widget.CoordinatorLayout
+            android:id="@+id/scrollable"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:clipToPadding="false"
-            android:divider="@null"
-            android:nestedScrollingEnabled="true"
-            android:paddingLeft="18dp"
-            android:paddingTop="6dp"
-            android:paddingRight="18dp"
-            android:scrollbars="none"
-            app:layout_behavior="@string/appbar_scrolling_view_behavior"/>
-    </androidx.coordinatorlayout.widget.CoordinatorLayout>
+            android:layout_below="@id/headerRow"
+            android:layout_above="@id/bottomNav">
 
-    <include android:id="@+id/bottomNav" layout="@layout/view_bottom_nav"/>
-</RelativeLayout>
+            <com.google.android.material.appbar.AppBarLayout
+                android:id="@+id/summaryBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@android:color/transparent"
+                android:stateListAnimator="@null"
+                app:elevation="0dp">
+
+                <!-- layout_width/height обязательны: без них <include> не применит scrollFlags. -->
+                <include
+                    layout="@layout/view_period_summary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:layout_scrollFlags="scroll"/>
+
+                <!-- Чипы секций и «Показывать архивные» (openspec wallets-filter-and-debt-autoarchive):
+                     только таб «Кошельки», в общий фильтр шапки не входят; чипы красит AccountActivity. -->
+                <LinearLayout
+                    android:id="@+id/walletsFilterBlock"
+                    app:layout_scrollFlags="scroll"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingLeft="18dp"
+                    android:paddingRight="18dp">
+
+                    <LinearLayout
+                        android:id="@+id/walletsChipsRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/walletsChipLiquid"
+                            style="@style/FilterChip"
+                            android:text="@string/wallets_section_liquid"/>
+
+                        <TextView
+                            android:id="@+id/walletsChipCapital"
+                            style="@style/FilterChip"
+                            android:text="@string/wallets_section_capital"/>
+
+                        <TextView
+                            android:id="@+id/walletsChipDebts"
+                            style="@style/FilterChip"
+                            android:layout_marginEnd="0dp"
+                            android:text="@string/debts_title"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+            </com.google.android.material.appbar.AppBarLayout>
+
+            <ListView
+                android:id="@+id/listWallets"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:divider="@null"
+                android:nestedScrollingEnabled="true"
+                android:paddingLeft="18dp"
+                android:paddingTop="6dp"
+                android:paddingRight="18dp"
+                android:scrollbars="none"
+                app:layout_behavior="@string/appbar_scrolling_view_behavior"/>
+        </androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+        <include android:id="@+id/bottomNav" layout="@layout/view_bottom_nav"/>
+    </RelativeLayout>
+</LinearLayout>

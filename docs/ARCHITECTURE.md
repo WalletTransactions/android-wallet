@@ -234,6 +234,33 @@ openspec `unified-reference-list-layout` (спека `list-screen-layout`). Пя
 - `windowSoftInputMode="adjustResize"` у «Контрагентов», «Долгов» и «Иконок» нужен, чтобы
   клавиатура поднимала нижнюю панель, а не перекрывала её.
 
+## Раскладка на широком экране
+
+openspec `tablet-layout`, спека `large-screen-layout`. Планшет в альбоме отличается от
+телефона только ресурсами: в коде нет проверок `if (isTablet)`.
+
+- **Порог — `sw480dp`, альбомные отличия — `sw480dp-land`.** Обычный `sw600dp` не подходит:
+  Samsung GT-N8000 под Lineage работает с плотностью 160 dpi, это 800×500 dp, и наименьшая
+  сторона у него 500 dp. Телефоны, на которых проверяем (Huawei P20 Pro, Pixel 8 Pro ≈ 411 dp),
+  ниже порога в любой ориентации. Планшет в портрете (500 dp шириной) остаётся с нижней панелью.
+- **Рельса вместо нижней панели.** Корень каждой из четырёх вкладок (`activity_transaction_list`,
+  `activity_account`, `activity_report`, `activity_more`) — горизонтальный `LinearLayout`:
+  слева `view_nav_rail` («+», Операции, Кошельки, Отчёты, Ещё), справа прежний
+  `RelativeLayout` с нижней панелью. Размеры заданы в ресурсах: `nav_rail_width` и
+  `bottom_nav_height` равны 0dp и 76dp в `values/dimens.xml`, 88dp и 0dp в
+  `values-sw480dp-land/dimens.xml`. Нижняя панель на планшете не убирается из раскладки, она
+  сжата до 0: к ней привязано содержимое (`layout_above="@id/bottomNav"`).
+- **id и обработчики.** У пунктов рельсы свои id (`railOps`, `railWallets`, `railReport`,
+  `railMore`, `railAdd`), чтобы `findViewById` не путал два `include`. Обработчики `onClick`
+  те же, что у нижней панели (`navOperations` …, `btnOperationAdd`), поэтому `BaseTabActivity`
+  не меняется. `BottomNav.setActiveTab` подсвечивает пару «пункт панели — пункт рельсы» и
+  скрывает из доступности ту навигацию, что сжата до нуля: рельсу на телефоне (`GONE`) и
+  нижнюю панель на планшете (`INVISIBLE`, чтобы `layout_above` продолжал работать).
+- Старые `layout-w900dp` и `values-w820dp` срабатывают по доступной ширине, а не по
+  наименьшей стороне. На N8000 (800 dp в альбоме) они не включаются.
+- Тест: `NavRailLayoutTest` поднимает вкладки в профилях `sw500dp-land` (рельса),
+  `sw411dp-land` (телефон) и `sw500dp-port`.
+
 ## Схема базы
 
 ```mermaid

@@ -9,101 +9,112 @@
 
   Id сохранены: fragmentDataPeriod, listIncomeView, listExpanseView.
 -->
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Корень: рельса слева (ширина 0 на телефоне) + прежнее содержимое (openspec tablet-layout). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/colorBackground"
+    android:orientation="horizontal"
     tools:context=".Activities.ReportActivity">
 
-    <LinearLayout
-        android:id="@+id/headerRow"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingLeft="18dp"
-        android:paddingRight="18dp"
-        android:paddingTop="10dp"
-        android:paddingBottom="12dp">
+    <include layout="@layout/view_nav_rail"/>
 
-        <include layout="@layout/view_tab_title"/>
-
-        <include layout="@layout/view_tab_actions"/>
-    </LinearLayout>
-
-    <ScrollView
-        android:layout_width="match_parent"
+    <RelativeLayout
+        android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_below="@id/headerRow"
-        android:layout_above="@+id/bottomNav"
-        android:scrollbars="none">
+        android:layout_weight="1"
+        android:background="@color/colorBackground">
 
         <LinearLayout
+            android:id="@+id/headerRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingBottom="18dp">
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="18dp"
+            android:paddingRight="18dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="12dp">
 
-            <include layout="@layout/view_period_summary"/>
+            <include layout="@layout/view_tab_title"/>
 
-            <!-- Расходы по категориям -->
-            <TextView
-                android:id="@+id/captionExpanses"
-                style="@style/SettingsGroupLabel"
-                android:layout_marginLeft="24dp"
-                android:layout_marginRight="24dp"
-                android:layout_marginTop="20dp"
-                android:text="@string/activity_report_caption_expanses_text"/>
-
-            <LinearLayout
-                android:id="@+id/cardExpanses"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="18dp"
-                android:layout_marginRight="18dp"
-                android:background="@drawable/bg_card"
-                android:orientation="vertical"
-                android:paddingTop="9dp"
-                android:paddingBottom="9dp">
-
-                <ListView
-                    android:id="@+id/listExpanseView"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:divider="@null"
-                    android:dividerHeight="0dp"/>
-            </LinearLayout>
-
-            <!-- Доходы по категориям -->
-            <TextView
-                android:id="@+id/captionIncomes"
-                style="@style/SettingsGroupLabel"
-                android:layout_marginLeft="24dp"
-                android:layout_marginRight="24dp"
-                android:layout_marginTop="20dp"
-                android:text="@string/activity_report_caption_incomes_text"/>
-
-            <LinearLayout
-                android:id="@+id/cardIncomes"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="18dp"
-                android:layout_marginRight="18dp"
-                android:background="@drawable/bg_card"
-                android:orientation="vertical"
-                android:paddingTop="9dp"
-                android:paddingBottom="9dp">
-
-                <ListView
-                    android:id="@+id/listIncomeView"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:divider="@null"
-                    android:dividerHeight="0dp"/>
-            </LinearLayout>
+            <include layout="@layout/view_tab_actions"/>
         </LinearLayout>
-    </ScrollView>
 
-    <include android:id="@+id/bottomNav" layout="@layout/view_bottom_nav"/>
-</RelativeLayout>
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_below="@id/headerRow"
+            android:layout_above="@+id/bottomNav"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="18dp">
+
+                <include layout="@layout/view_period_summary"/>
+
+                <!-- Расходы по категориям -->
+                <TextView
+                    android:id="@+id/captionExpanses"
+                    style="@style/SettingsGroupLabel"
+                    android:layout_marginLeft="24dp"
+                    android:layout_marginRight="24dp"
+                    android:layout_marginTop="20dp"
+                    android:text="@string/activity_report_caption_expanses_text"/>
+
+                <LinearLayout
+                    android:id="@+id/cardExpanses"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="18dp"
+                    android:layout_marginRight="18dp"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:paddingTop="9dp"
+                    android:paddingBottom="9dp">
+
+                    <ListView
+                        android:id="@+id/listExpanseView"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:divider="@null"
+                        android:dividerHeight="0dp"/>
+                </LinearLayout>
+
+                <!-- Доходы по категориям -->
+                <TextView
+                    android:id="@+id/captionIncomes"
+                    style="@style/SettingsGroupLabel"
+                    android:layout_marginLeft="24dp"
+                    android:layout_marginRight="24dp"
+                    android:layout_marginTop="20dp"
+                    android:text="@string/activity_report_caption_incomes_text"/>
+
+                <LinearLayout
+                    android:id="@+id/cardIncomes"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="18dp"
+                    android:layout_marginRight="18dp"
+                    android:background="@drawable/bg_card"
+                    android:orientation="vertical"
+                    android:paddingTop="9dp"
+                    android:paddingBottom="9dp">
+
+                    <ListView
+                        android:id="@+id/listIncomeView"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:divider="@null"
+                        android:dividerHeight="0dp"/>
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+
+        <include android:id="@+id/bottomNav" layout="@layout/view_bottom_nav"/>
+    </RelativeLayout>
+</LinearLayout>

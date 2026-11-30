@@ -12,4 +12,8 @@
     <dimen name="text_margin">16dp</dimen>
     <!-- Клавиша экрана кода (стиль LockKey); в горизонтальной ориентации ниже — values-land. -->
     <dimen name="lock_key_height">62dp</dimen>
+    <!-- Навигация корневых вкладок (openspec tablet-layout): на телефоне рельсы нет,
+         нижняя панель прежней высоты; на планшете в альбоме — values-sw480dp-land. -->
+    <dimen name="nav_rail_width">0dp</dimen>
+    <dimen name="bottom_nav_height">76dp</dimen>
 </resources>
