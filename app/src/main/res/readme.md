@@ -19,6 +19,8 @@
 | `res/layout/fragment_choose_date.xml` | Одна дата. |
 | `res/layout/view_bottom_nav.xml` | Нижняя панель: Операции · Кошельки · «+» · Отчёты · Ещё. |
 | `res/drawable/bg_bottom_nav.xml` | Фон панели с верхней разделительной линией. |
+| `res/layout/view_nav_rail.xml` | Боковая рельса на планшете в альбоме (`values-sw480dp-land`). |
+| `res/drawable/bg_nav_rail.xml` | Фон рельсы с правой разделительной линией. |
 | `res/drawable/bg_nav_add.xml`, `ic_nav_add.xml` | Круглая центральная кнопка «+». |
 | `res/drawable/bg_nav_tab.xml` | Прозрачный ripple для табов. |
 | `res/drawable/ic_nav_ops.xml`, `ic_nav_wallets.xml`, `ic_nav_report.xml`, `ic_nav_more.xml` | Иконки табов. |
@@ -72,6 +74,10 @@ Caprasimo и Figtree в макете подставлены как `textStyle="b
 
 Кнопка «+» — это тот же `btnAddTran` с обработчиком `btnOperationAdd`, только
 теперь она сидит в центре панели, а не плавает над списком. Java менять не нужно.
+
+Высота панели — `@dimen/bottom_nav_height`. На планшете в альбоме (`values-sw480dp-land`) она
+равна 0, и вместо панели слева стоит рельса `view_nav_rail.xml`. Четыре корневые вкладки
+подключают обе. Подробнее — `docs/ARCHITECTURE.md`, раздел «Раскладка на широком экране».
 
 Четыре таба вызывают методы activity — их надо добавить в каждый экран, где
 подключена панель (или в общий `BaseActivity`):

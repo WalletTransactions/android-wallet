@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Боковая навигационная рельса (openspec tablet-layout, D2): «+» · Операции · Кошельки ·
+  Отчёты · Ещё. Подключается рядом с view_bottom_nav в четырёх корневых вкладках.
+  Ширина — @dimen/nav_rail_width: 0dp на телефоне (рельсы нет), 88dp в values-sw480dp-land
+  (планшет в альбоме). Нижней панели там же задана высота 0 (@dimen/bottom_nav_height).
+  id пунктов свои (railOps …), обработчики onClick — те же, что у нижней панели,
+  подсветку ставит BottomNav.setActiveTab.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/navRail"
+    android:layout_width="@dimen/nav_rail_width"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_nav_rail"
+    android:elevation="8dp"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingTop="12dp">
+
+    <!-- Кнопка добавления операции — над пунктами, обработчик как у нижней панели. -->
+    <ImageButton
+        android:id="@+id/railAdd"
+        android:layout_width="54dp"
+        android:layout_height="54dp"
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/bg_nav_add"
+        android:contentDescription="@string/view_bottom_nav_btn_add_tran_content_description"
+        android:elevation="3dp"
+        android:padding="14dp"
+        android:scaleType="fitCenter"
+        android:src="@drawable/ic_nav_add"
+        android:tint="@color/colorSurface"
+        android:onClick="btnOperationAdd"/>
+
+    <LinearLayout
+        android:id="@+id/railOps"
+        android:layout_width="match_parent"
+        android:layout_height="72dp"
+        android:background="@drawable/bg_nav_tab"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:onClick="navOperations">
+
+        <ImageView
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:src="@drawable/ic_nav_ops"
+            android:tint="@color/colorPrimary"/>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:maxLines="2"
+            android:text="@string/view_bottom_nav_text_1"
+            android:textSize="10.5sp"
+            android:textStyle="bold"
+            android:textColor="@color/colorPrimary"/>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/railWallets"
+        android:layout_width="match_parent"
+        android:layout_height="72dp"
+        android:background="@drawable/bg_nav_tab"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:onClick="navWallets">
+
+        <ImageView
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:src="@drawable/ic_nav_wallets"
+            android:tint="@color/colorTextHint"/>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:maxLines="2"
+            android:text="@string/view_bottom_nav_text_2"
+            android:textSize="10.5sp"
+            android:textStyle="bold"
+            android:textColor="@color/colorTextHint"/>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/railReport"
+        android:layout_width="match_parent"
+        android:layout_height="72dp"
+        android:background="@drawable/bg_nav_tab"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:onClick="navReport">
+
+        <ImageView
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:src="@drawable/ic_nav_report"
+            android:tint="@color/colorTextHint"/>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:maxLines="2"
+            android:text="@string/view_bottom_nav_text_3"
+            android:textSize="10.5sp"
+            android:textStyle="bold"
+            android:textColor="@color/colorTextHint"/>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/railMore"
+        android:layout_width="match_parent"
+        android:layout_height="72dp"
+        android:background="@drawable/bg_nav_tab"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:onClick="navMore">
+
+        <ImageView
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:src="@drawable/ic_nav_more"
+            android:tint="@color/colorTextHint"/>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:maxLines="2"
+            android:text="@string/view_bottom_nav_text_4"
+            android:textSize="10.5sp"
+            android:textStyle="bold"
+            android:textColor="@color/colorTextHint"/>
+    </LinearLayout>
+
+</LinearLayout>
