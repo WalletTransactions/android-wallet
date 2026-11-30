@@ -33,7 +33,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:layout_above="@+id/bottomNav"
-            app:contentMaxWidth="@dimen/content_max_width">
+            app:contentMaxWidth="@dimen/wallets_max_width">
 
             <RelativeLayout
                 android:layout_width="match_parent"

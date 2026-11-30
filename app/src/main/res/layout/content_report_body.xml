@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Тело вкладки «Отчёты» под шапкой: сводка периода и две таблицы — «Расходы» и «Доходы».
+  Вынесено из activity_report, чтобы на планшете в альбоме таблицы встали рядом
+  (layout-sw480dp-land/content_report_body.xml, openspec tablet-layout, D4) без копии
+  всего экрана с рельсой. Идентификаторы в обоих вариантах одни и те же — ReportActivity
+  от варианта не зависит.
+
+  Этот вариант — телефон и планшет в портрете: таблицы друг под другом, на широком экране
+  колонкой content_max_width по центру.
+-->
+<com.example.wallettransactions.Views.MaxWidthLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/reportBody"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    app:contentMaxWidth="@dimen/content_max_width">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="18dp">
+
+        <include layout="@layout/view_period_summary"/>
+
+        <!-- Расходы по категориям -->
+        <TextView
+            android:id="@+id/captionExpanses"
+            style="@style/SettingsGroupLabel"
+            android:layout_marginLeft="24dp"
+            android:layout_marginRight="24dp"
+            android:layout_marginTop="20dp"
+            android:text="@string/activity_report_caption_expanses_text"/>
+
+        <LinearLayout
+            android:id="@+id/cardExpanses"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="18dp"
+            android:layout_marginRight="18dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:paddingTop="9dp"
+            android:paddingBottom="9dp">
+
+            <ListView
+                android:id="@+id/listExpanseView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:divider="@null"
+                android:dividerHeight="0dp"/>
+        </LinearLayout>
+
+        <!-- Доходы по категориям -->
+        <TextView
+            android:id="@+id/captionIncomes"
+            style="@style/SettingsGroupLabel"
+            android:layout_marginLeft="24dp"
+            android:layout_marginRight="24dp"
+            android:layout_marginTop="20dp"
+            android:text="@string/activity_report_caption_incomes_text"/>
+
+        <LinearLayout
+            android:id="@+id/cardIncomes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="18dp"
+            android:layout_marginRight="18dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:paddingTop="9dp"
+            android:paddingBottom="9dp">
+
+            <ListView
+                android:id="@+id/listIncomeView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:divider="@null"
+                android:dividerHeight="0dp"/>
+        </LinearLayout>
+    </LinearLayout>
+</com.example.wallettransactions.Views.MaxWidthLayout>

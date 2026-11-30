@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Колонок в списке «Кошельков»: на телефоне одна, на планшете в альбоме две
+         (values-sw480dp-land). Openspec tablet-layout, D4. -->
+    <integer name="wallet_columns">1</integer>
+</resources>

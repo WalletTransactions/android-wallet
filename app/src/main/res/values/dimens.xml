@@ -19,4 +19,6 @@
     <!-- Ширина колонки содержимого (Views/MaxWidthLayout): 0 — без ограничения (телефон),
          640dp на широком экране — values-sw480dp. -->
     <dimen name="content_max_width">0dp</dimen>
+    <!-- Ширина колонки «Кошельков»: на телефоне без ограничения (openspec tablet-layout, D4). -->
+    <dimen name="wallets_max_width">0dp</dimen>
 </resources>
