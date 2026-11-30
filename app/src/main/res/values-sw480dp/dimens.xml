@@ -5,4 +5,5 @@
 -->
 <resources>
     <dimen name="content_max_width">640dp</dimen>
+    <dimen name="wallets_max_width">@dimen/content_max_width</dimen>
 </resources>

@@ -7,4 +7,6 @@
 <resources>
     <dimen name="nav_rail_width">88dp</dimen>
     <dimen name="bottom_nav_height">0dp</dimen>
+    <!-- Две колонки кошельков не помещаются в 640dp — колонка шире (D4). -->
+    <dimen name="wallets_max_width">960dp</dimen>
 </resources>

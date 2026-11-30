@@ -8,6 +8,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.ImageView
+import android.util.TypedValue
+import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
 import com.example.wallettransactions.AdapterUtils
@@ -83,7 +85,13 @@ class AccountActivity : BaseTabActivity() {
         val walletRows = buildWalletRows()
 
         val listWallets = findViewById<ListView>(R.id.listWallets)
-        listWallets.adapter = WalletBalanceAdapter(this, walletRows, currencyEq, accounts)
+        // Колонки — ресурсом (1 на телефоне, 2 на планшете в альбоме): в списке строка несёт
+        // до `columns` кошельков, заголовок секции — всю строку (WalletGrid, openspec tablet-layout D4).
+        val columns = resources.getInteger(R.integer.wallet_columns)
+        val lines = WalletGrid.pack(walletRows, columns) { it.isHeader() }
+        listWallets.adapter = WalletBalanceAdapter(
+            this, lines, columns, currencyEq, accounts, ::openWalletOperations
+        )
         // Сводка и чипы лежат в AppBarLayout и уезжают вверх вместе со списком. Пустой список
         // прокрутить нельзя — свёрнутую шапку (с датами периода) было бы не вернуть.
         if (walletRows.isEmpty()) {
@@ -94,16 +102,23 @@ class AccountActivity : BaseTabActivity() {
         // его в ленту «Операций» по этому кошельку. Так же ведёт себя строка категории в
         // «Отчётах» (ReportActivity.treeViewClick) — фильтр общий, поэтому он же виден в
         // шапке и снимается «Сбросить». Правка кошелька живёт в справочнике «Ещё».
+        // В одну колонку строка списка — один кошелёк, и тап ловит сам список. В сетке строка
+        // списка несёт несколько кошельков, там тап ловит каждая ячейка (см. адаптер).
         listWallets.setOnItemClickListener { _, _, position, _ ->
-            val row = walletRows[position]
+            val row = lines[position].first()
             if (row.isHeader()) return@setOnItemClickListener
-            state().setAccountIds(this, listOf(row.accountId))
-
-            startActivity(
-                Intent(this, MainActivity::class.java)
-                    .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-            )
+            openWalletOperations(row)
         }
+    }
+
+    /** Тап по кошельку: фильтр на него и переход на «Операции» — одинаково в списке и в сетке. */
+    private fun openWalletOperations(row: WalletRow) {
+        state().setAccountIds(this, listOf(row.accountId))
+
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+        )
     }
 
     /**
@@ -280,17 +295,36 @@ class AccountActivity : BaseTabActivity() {
 
     // ── Wallet balance row adapter (wallet_balance_item_layout.xml — open/close/net) ────────
 
+    /**
+     * Строка списка — это строка сетки (WalletGrid.pack): заголовок секции или до [columns]
+     * кошельков. При одной колонке (телефон) в строке ровно один кошелёк, и вид строки тот
+     * же, что был до сетки; при нескольких — горизонтальный контейнер из [columns] ячеек
+     * равной ширины, лишние ячейки невидимы, но место держат.
+     */
     private class WalletBalanceAdapter(
-        ctx: Context, rows: List<WalletRow>,
+        ctx: Context, lines: List<List<WalletRow>>,
+        private val columns: Int,
         private val mCurrencyEq: Currency,
-        private val mAccounts: AccountList
-    ) : ArrayAdapter<WalletRow>(ctx, R.layout.wallet_balance_item_layout, rows) {
+        private val mAccounts: AccountList,
+        private val onWalletClick: (WalletRow) -> Unit
+    ) : ArrayAdapter<List<WalletRow>>(ctx, R.layout.wallet_balance_item_layout, lines) {
 
-        override fun getViewTypeCount(): Int = 2
+        private val grid = columns > 1
 
-        override fun getItemViewType(position: Int): Int = if (getItem(position)!!.isHeader()) 1 else 0
+        private companion object {
+            /** Просвет между карточками в строке сетки. */
+            const val GRID_GAP_DP = 10
+        }
 
-        override fun isEnabled(position: Int): Boolean = !getItem(position)!!.isHeader()
+        override fun getViewTypeCount(): Int = 3
+
+        override fun getItemViewType(position: Int): Int {
+            val line = getItem(position)!!
+            return if (line.first().isHeader()) 1 else if (grid) 2 else 0
+        }
+
+        /** В сетке тап ловят ячейки, а не строка списка. */
+        override fun isEnabled(position: Int): Boolean = !grid && !getItem(position)!!.first().isHeader()
 
         private fun getHeaderView(row: WalletRow, convertView: View?, parent: ViewGroup): View {
             val view = convertView
@@ -303,12 +337,60 @@ class AccountActivity : BaseTabActivity() {
         }
 
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-            val row = getItem(position)!!
-            if (row.isHeader()) return getHeaderView(row, convertView, parent)
+            val line = getItem(position)!!
+            val first = line.first()
+            if (first.isHeader()) return getHeaderView(first, convertView, parent)
+            if (grid) return getGridLineView(line, convertView, parent)
 
             val view = convertView
                 ?: LayoutInflater.from(context).inflate(R.layout.wallet_balance_item_layout, parent, false)
+            bindWallet(view, first)
+            return view
+        }
 
+        private fun getGridLineView(line: List<WalletRow>, convertView: View?, parent: ViewGroup): View {
+            val container = convertView as? LinearLayout ?: createGridLine(parent)
+            for (i in 0 until columns) {
+                val cell = container.getChildAt(i)
+                if (i < line.size) {
+                    val row = line[i]
+                    cell.visibility = View.VISIBLE
+                    bindWallet(cell, row)
+                    cell.isClickable = true
+                    cell.setOnClickListener { onWalletClick(row) }
+                } else {
+                    cell.visibility = View.INVISIBLE
+                    cell.isClickable = false
+                    cell.setOnClickListener(null)
+                }
+            }
+            return container
+        }
+
+        private fun createGridLine(parent: ViewGroup): LinearLayout {
+            val gap = (GRID_GAP_DP * context.resources.displayMetrics.density).toInt()
+            val feedback = TypedValue()
+            context.theme.resolveAttribute(android.R.attr.selectableItemBackground, feedback, true)
+            return LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                weightSum = columns.toFloat()
+                for (i in 0 until columns) {
+                    val cell = LayoutInflater.from(context)
+                        .inflate(R.layout.wallet_balance_item_layout, this, false)
+                    // Поля карточки (нижний отступ) — из раскладки; ширина — поровну, высота — по самой высокой.
+                    (cell.layoutParams as LinearLayout.LayoutParams).apply {
+                        width = 0
+                        height = ViewGroup.LayoutParams.MATCH_PARENT
+                        weight = 1f
+                        if (i > 0) marginStart = gap
+                    }
+                    if (feedback.resourceId != 0) cell.foreground = context.getDrawable(feedback.resourceId)
+                    addView(cell)
+                }
+            }
+        }
+
+        private fun bindWallet(view: View, row: WalletRow) {
             val imgIcon = view.findViewById<ImageView>(R.id.walletIcon)
             val imgFlag = view.findViewById<ImageView>(R.id.walletFlag)
             val tvName = view.findViewById<TextView>(R.id.walletName)
@@ -360,8 +442,6 @@ class AccountActivity : BaseTabActivity() {
                 else
                     "~"
             }
-
-            return view
         }
 
         /**

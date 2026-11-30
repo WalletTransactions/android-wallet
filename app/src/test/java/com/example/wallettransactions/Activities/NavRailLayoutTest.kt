@@ -157,7 +157,8 @@ class NavRailLayoutTest {
     @Test
     @Config(qualifiers = "sw800dp-w1280dp-h728dp-land-mdpi")
     fun n8000Landscape_contentColumn640_centeredInRightPart() {
-        assertColumn(expectedWidthDp = 640)
+        // «Кошельки» в альбоме — сетка из двух колонок, колонка шире: 960dp (этап 3, wallets_max_width).
+        assertColumn(expectedWidthDp = 640, walletsWidthDp = 960)
     }
 
     @Test
@@ -172,13 +173,14 @@ class NavRailLayoutTest {
         assertColumn(expectedWidthDp = null)
     }
 
-    private fun assertColumn(expectedWidthDp: Int?) {
+    private fun assertColumn(expectedWidthDp: Int?, walletsWidthDp: Int? = expectedWidthDp) {
         for (cls in columnTabs) {
             val c = open(cls)
             val a = c.get()
             val name = cls.simpleName
             val column = a.findViewById<ViewGroup>(R.id.contentColumn)
             val content = column.getChildAt(0)
+            val expectedWidthDp = if (cls == AccountActivity::class.java) walletsWidthDp else expectedWidthDp
             if (expectedWidthDp == null) {
                 assertEquals("$name: на телефоне без ограничения", column.width, content.width)
             } else {
