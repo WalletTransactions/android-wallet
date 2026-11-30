@@ -379,6 +379,16 @@ class TransactionActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_transaction)
 
+        // Планшет в альбоме: форма — окно фиксированной ширины поверх ленты (тема
+        // AppTheme.TransactionForm делает окно floating; ширину floating-окно само не знает).
+        // Звать только после setContentView: PhoneWindow при установке декора сбрасывает
+        // floating-окно в WRAP_CONTENT. На телефоне и в портрете form_window_width = 0 —
+        // окно на весь экран, как раньше.
+        val windowWidth = resources.getDimensionPixelSize(R.dimen.form_window_width)
+        if (windowWidth > 0) {
+            window.setLayout(windowWidth, ViewGroup.LayoutParams.MATCH_PARENT)
+        }
+
         AssignComponents()
 
         mDbHelper = WalletDbHelper(this)

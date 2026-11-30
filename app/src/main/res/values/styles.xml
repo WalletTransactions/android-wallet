@@ -25,6 +25,11 @@
         <item name="windowNoTitle">true</item>
     </style>
 
+    <!-- Окно формы операции (TransactionActivity). На телефоне — тот же AppTheme.NoActionBar;
+         на планшете в альбоме (values-sw480dp-land) — окно фиксированной ширины поверх ленты
+         (openspec tablet-layout, D5, запасной вариант). -->
+    <style name="AppTheme.TransactionForm" parent="AppTheme.NoActionBar"/>
+
     <style name="AppTheme.AppBarOverlay" parent="ThemeOverlay.AppCompat.Dark.ActionBar"/>
 
     <style name="AppTheme.PopupOverlay" parent="ThemeOverlay.AppCompat.Light"/>

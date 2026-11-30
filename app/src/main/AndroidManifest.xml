@@ -207,7 +207,7 @@
         <activity
                 android:name=".Activities.TransactionActivity"
                 android:label="@string/caption_add_transaction"
-                android:theme="@style/AppTheme.NoActionBar"
+                android:theme="@style/AppTheme.TransactionForm"
                 android:windowSoftInputMode="adjustResize"
                 android:exported="false"/>
 
