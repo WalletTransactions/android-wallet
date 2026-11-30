@@ -11,655 +11,665 @@
   нижняя (slotBottom) — кошелёк. Какая из них уходит в From, а какая в To,
   решает TransactionActivity по выбранному типу операции.
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Корень: колонка не шире content_max_width по центру на широком экране (openspec
+     tablet-layout, D3); на телефоне ограничения нет. -->
+<com.example.wallettransactions.Views.MaxWidthLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="@color/colorBackground">
+    android:background="@color/colorBackground"
+    app:contentMaxWidth="@dimen/content_max_width">
 
-    <!-- Шапка -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:paddingLeft="14dp"
-        android:paddingRight="14dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="6dp">
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:background="@color/colorBackground">
 
-        <ImageButton
-            android:id="@+id/btnUp"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="@drawable/bg_pill_secondary"
-            android:contentDescription="@string/activity_transaction_btn_up_content_description"
-            android:padding="11dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_nav_back"
-            android:onClick="btnUp"/>
-
-        <TextView
-            android:id="@+id/screenTitle"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:layout_marginStart="12dp"
-            android:fontFamily="@font/caprasimo"
-            android:text="@string/activity_transaction_screen_title_text"
-            android:textColor="@color/colorTextPrimary"
-            android:textSize="20sp"
-            android:maxLines="1"
-            android:autoSizeTextType="uniform"
-            android:autoSizeMinTextSize="14sp"
-            android:autoSizeMaxTextSize="20sp"
-            android:autoSizeStepGranularity="1sp"/>
-
-        <!-- «Сохранить как шаблон» (operation-templates): только у новой операции. -->
-        <ImageButton
-            android:id="@+id/btnSaveAsTemplate"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/bg_pill_secondary"
-            android:contentDescription="@string/template_save_as"
-            android:src="@drawable/ic_template"
-            android:tooltipText="@string/template_save_as"
-            android:visibility="gone"
-            android:onClick="btnSaveAsTemplateClick"/>
-
-        <!-- «Найти подобные» (similar-search): только при правке существующей операции. -->
-        <ImageButton
-            android:id="@+id/btnSimilar"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/bg_pill_secondary"
-            android:contentDescription="@string/activity_transaction_btn_similar_content_description"
-            android:src="@drawable/ic_filter"
-            android:visibility="gone"
-            android:onClick="btnSimilarClick"/>
-
-        <!-- Только для правки существующей операции — см. TransactionActivity.onCreate. -->
-        <ImageButton
-            android:id="@+id/btnDelete"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/bg_pill_secondary"
-            android:contentDescription="@string/activity_transaction_btn_delete_content_description"
-            android:padding="10dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/ic_delete_forever_black_24dp"
-            android:tint="@color/colorexpanse"
-            android:visibility="gone"
-            android:onClick="btnDeleteClick"/>
-    </LinearLayout>
-
-    <!-- Тип операции -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingLeft="18dp"
-        android:paddingRight="18dp"
-        android:paddingTop="8dp">
-
-        <!-- Иконка и подпись — разные вьюхи, иначе иконку прижимает к краю чипа;
-             порядок важен, по нему их и красит TransactionActivity.paintChip. -->
-        <LinearLayout
-            android:id="@+id/kindExpense"
-            style="@style/FilterChipIcon"
-            android:background="@drawable/bg_chip_selected"
-            android:clickable="true"
-            android:focusable="true"
-            android:onClick="onKindClick">
-
-            <ImageView style="@style/FilterChipIconImage" android:src="@drawable/ic_kind_expense" android:tint="@color/colorSurface"/>
-            <TextView style="@style/FilterChipIconLabel" android:text="@string/activity_transaction_text_1" android:textColor="@color/colorSurface"/>
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/kindIncome"
-            style="@style/FilterChipIcon"
-            android:clickable="true"
-            android:focusable="true"
-            android:onClick="onKindClick">
-
-            <ImageView style="@style/FilterChipIconImage" android:src="@drawable/ic_kind_income" android:tint="@color/colorTextSecondary"/>
-            <TextView style="@style/FilterChipIconLabel" android:text="@string/activity_transaction_text_2"/>
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/kindTransfer"
-            style="@style/FilterChipIcon"
-            android:layout_marginEnd="0dp"
-            android:clickable="true"
-            android:focusable="true"
-            android:onClick="onKindClick">
-
-            <ImageView style="@style/FilterChipIconImage" android:src="@drawable/ic_kind_transfer" android:tint="@color/colorTextSecondary"/>
-            <TextView style="@style/FilterChipIconLabel" android:text="@string/activity_transaction_text_3"/>
-        </LinearLayout>
-    </LinearLayout>
-
-    <!-- Дата и время -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="44dp"
-        android:layout_marginLeft="18dp"
-        android:layout_marginRight="18dp"
-        android:layout_marginTop="10dp"
-        android:background="@drawable/bg_pill_secondary"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingLeft="14dp"
-        android:paddingRight="14dp">
-
-        <ImageView
-            android:layout_width="20dp"
-            android:layout_height="20dp"
-            android:contentDescription="@null"
-            android:src="@drawable/calendar"/>
-
-        <!-- Шаг даты на день назад / вперёд; время операции не трогают. -->
-        <ImageView
-            android:id="@+id/btnDatePrev"
-            android:layout_width="28dp"
-            android:layout_height="match_parent"
-            android:contentDescription="@string/activity_transaction_date_prev"
-            android:scaleType="center"
-            android:src="@drawable/ic_date_prev"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:onClick="btnDatePrevClick"/>
-
-        <EditText
-            android:id="@+id/editDate"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1.4"
-            android:maxLines="1"
-            android:background="@null"
-            android:clickable="true"
-            android:gravity="center"
-            android:textColor="@color/colorTextPrimary"
-            android:textSize="13.5sp"
-            android:textStyle="bold"
-            android:onClick="btnDateClick"/>
-
-        <ImageView
-            android:id="@+id/btnDateNext"
-            android:layout_width="28dp"
-            android:layout_height="match_parent"
-            android:contentDescription="@string/activity_transaction_date_next"
-            android:scaleType="center"
-            android:src="@drawable/ic_date_next"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:onClick="btnDateNextClick"/>
-
-        <View
-            android:layout_width="1dp"
-            android:layout_height="20dp"
-            android:background="@color/colorDivider"/>
-
-        <ImageView
-            android:layout_width="20dp"
-            android:layout_height="20dp"
-            android:layout_marginStart="12dp"
-            android:contentDescription="@null"
-            android:src="@drawable/clock"/>
-
-        <EditText
-            android:id="@+id/editTime"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="0.6"
-            android:maxLines="1"
-            android:background="@null"
-            android:clickable="true"
-            android:gravity="center"
-            android:textColor="@color/colorTextPrimary"
-            android:textSize="13.5sp"
-            android:textStyle="bold"
-            android:onClick="btnTimeClick"/>
-    </LinearLayout>
-
-    <!-- Сумма, счета, комментарий -->
-    <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:fillViewport="true"
-        android:scrollbars="none">
-
+        <!-- Шапка -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingLeft="14dp"
+            android:paddingRight="14dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="6dp">
 
-            <!-- «Подсказка ИИ: …» — окно открыто с экрана «ИИ» (extra cHint):
-                 исходный текст и вопросы resolver. Без подсказки скрыта. -->
+            <ImageButton
+                android:id="@+id/btnUp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_pill_secondary"
+                android:contentDescription="@string/activity_transaction_btn_up_content_description"
+                android:padding="11dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_nav_back"
+                android:onClick="btnUp"/>
+
             <TextView
-                android:id="@+id/tvAiHint"
-                android:layout_width="match_parent"
+                android:id="@+id/screenTitle"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginLeft="18dp"
-                android:layout_marginRight="18dp"
-                android:layout_marginBottom="8dp"
-                android:padding="10dp"
-                android:background="@drawable/bg_input_field"
-                android:textColor="@color/colorTextSecondary"
-                android:textSize="13sp"
-                android:visibility="gone"/>
+                android:layout_weight="1"
+                android:layout_marginStart="12dp"
+                android:fontFamily="@font/caprasimo"
+                android:text="@string/activity_transaction_screen_title_text"
+                android:textColor="@color/colorTextPrimary"
+                android:textSize="20sp"
+                android:maxLines="1"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="14sp"
+                android:autoSizeMaxTextSize="20sp"
+                android:autoSizeStepGranularity="1sp"/>
 
+            <!-- «Сохранить как шаблон» (operation-templates): только у новой операции. -->
+            <ImageButton
+                android:id="@+id/btnSaveAsTemplate"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_pill_secondary"
+                android:contentDescription="@string/template_save_as"
+                android:src="@drawable/ic_template"
+                android:tooltipText="@string/template_save_as"
+                android:visibility="gone"
+                android:onClick="btnSaveAsTemplateClick"/>
+
+            <!-- «Найти подобные» (similar-search): только при правке существующей операции. -->
+            <ImageButton
+                android:id="@+id/btnSimilar"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_pill_secondary"
+                android:contentDescription="@string/activity_transaction_btn_similar_content_description"
+                android:src="@drawable/ic_filter"
+                android:visibility="gone"
+                android:onClick="btnSimilarClick"/>
+
+            <!-- Только для правки существующей операции — см. TransactionActivity.onCreate. -->
+            <ImageButton
+                android:id="@+id/btnDelete"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_pill_secondary"
+                android:contentDescription="@string/activity_transaction_btn_delete_content_description"
+                android:padding="10dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_delete_forever_black_24dp"
+                android:tint="@color/colorexpanse"
+                android:visibility="gone"
+                android:onClick="btnDeleteClick"/>
+        </LinearLayout>
+
+        <!-- Тип операции -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingLeft="18dp"
+            android:paddingRight="18dp"
+            android:paddingTop="8dp">
+
+            <!-- Иконка и подпись — разные вьюхи, иначе иконку прижимает к краю чипа;
+                 порядок важен, по нему их и красит TransactionActivity.paintChip. -->
             <LinearLayout
-                android:id="@+id/rowAmount"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:id="@+id/kindExpense"
+                style="@style/FilterChipIcon"
+                android:background="@drawable/bg_chip_selected"
                 android:clickable="true"
                 android:focusable="true"
-                android:gravity="center"
-                android:orientation="horizontal"
-                android:paddingLeft="18dp"
-                android:paddingRight="18dp"
-                android:paddingTop="20dp">
+                android:onClick="onKindClick">
 
-                <!-- Знак расхода. Отдельным полем, а не в тексте суммы: в editAmount
-                     лежит выражение без знака (цифры и + - * /) — его разбирает
-                     сохранение и фильтр точности, и по нему же бьёт клавиатура. -->
-                <TextView
-                    android:id="@+id/tvAmountSign"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/caprasimo"
-                    android:text="-"
-                    android:textColor="@color/colorexpanse"
-                    android:textSize="40sp"
-                    android:visibility="gone"/>
-
-                <EditText
-                    android:id="@+id/editAmount"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@null"
-                    android:cursorVisible="false"
-                    android:focusable="false"
-                    android:fontFamily="@font/caprasimo"
-                    android:gravity="center"
-                    android:hint="0.00"
-                    android:minWidth="80dp"
-                    android:textColor="@color/colorexpanse"
-                    android:textColorHint="@color/colorTextHint"
-                    android:textSize="40sp"/>
-
-                <TextView
-                    android:id="@+id/tvCurrencySymbol"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:textColor="@color/colorTextSecondary"
-                    android:textSize="20sp"
-                    android:textStyle="bold"/>
+                <ImageView style="@style/FilterChipIconImage" android:src="@drawable/ic_kind_expense" android:tint="@color/colorSurface"/>
+                <TextView style="@style/FilterChipIconLabel" android:text="@string/activity_transaction_text_1" android:textColor="@color/colorSurface"/>
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/amountHint"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:gravity="center"
-                android:text="@string/activity_transaction_amount_hint_text"
-                android:textColor="@color/colorTextSecondary"
-                android:textSize="12sp"
-                android:textStyle="bold"/>
-
-            <!-- Перевод между счетами в разных валютах: сумма в валюте счета-получателя,
-                 подставляется по курсу на дату операции, пока пользователь не введёт свою. -->
             <LinearLayout
-                android:id="@+id/rowAmountTo"
+                android:id="@+id/kindIncome"
+                style="@style/FilterChipIcon"
+                android:clickable="true"
+                android:focusable="true"
+                android:onClick="onKindClick">
+
+                <ImageView style="@style/FilterChipIconImage" android:src="@drawable/ic_kind_income" android:tint="@color/colorTextSecondary"/>
+                <TextView style="@style/FilterChipIconLabel" android:text="@string/activity_transaction_text_2"/>
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/kindTransfer"
+                style="@style/FilterChipIcon"
+                android:layout_marginEnd="0dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:onClick="onKindClick">
+
+                <ImageView style="@style/FilterChipIconImage" android:src="@drawable/ic_kind_transfer" android:tint="@color/colorTextSecondary"/>
+                <TextView style="@style/FilterChipIconLabel" android:text="@string/activity_transaction_text_3"/>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Дата и время -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginLeft="18dp"
+            android:layout_marginRight="18dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_pill_secondary"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="14dp"
+            android:paddingRight="14dp">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:contentDescription="@null"
+                android:src="@drawable/calendar"/>
+
+            <!-- Шаг даты на день назад / вперёд; время операции не трогают. -->
+            <ImageView
+                android:id="@+id/btnDatePrev"
+                android:layout_width="28dp"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/activity_transaction_date_prev"
+                android:scaleType="center"
+                android:src="@drawable/ic_date_prev"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:onClick="btnDatePrevClick"/>
+
+            <EditText
+                android:id="@+id/editDate"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1.4"
+                android:maxLines="1"
+                android:background="@null"
+                android:clickable="true"
+                android:gravity="center"
+                android:textColor="@color/colorTextPrimary"
+                android:textSize="13.5sp"
+                android:textStyle="bold"
+                android:onClick="btnDateClick"/>
+
+            <ImageView
+                android:id="@+id/btnDateNext"
+                android:layout_width="28dp"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/activity_transaction_date_next"
+                android:scaleType="center"
+                android:src="@drawable/ic_date_next"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:onClick="btnDateNextClick"/>
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="20dp"
+                android:background="@color/colorDivider"/>
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_marginStart="12dp"
+                android:contentDescription="@null"
+                android:src="@drawable/clock"/>
+
+            <EditText
+                android:id="@+id/editTime"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="0.6"
+                android:maxLines="1"
+                android:background="@null"
+                android:clickable="true"
+                android:gravity="center"
+                android:textColor="@color/colorTextPrimary"
+                android:textSize="13.5sp"
+                android:textStyle="bold"
+                android:onClick="btnTimeClick"/>
+        </LinearLayout>
+
+        <!-- Сумма, счета, комментарий -->
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fillViewport="true"
+            android:scrollbars="none">
+
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginLeft="18dp"
-                android:layout_marginRight="18dp"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_card_row"
-                android:orientation="vertical"
-                android:paddingLeft="14dp"
-                android:paddingRight="14dp"
-                android:paddingTop="10dp"
-                android:paddingBottom="10dp"
-                android:visibility="gone">
+                android:orientation="vertical">
 
+                <!-- «Подсказка ИИ: …» — окно открыто с экрана «ИИ» (extra cHint):
+                     исходный текст и вопросы resolver. Без подсказки скрыта. -->
                 <TextView
-                    android:id="@+id/labelAmountTo"
+                    android:id="@+id/tvAiHint"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/activity_transaction_label_amount_to_text"
+                    android:layout_marginLeft="18dp"
+                    android:layout_marginRight="18dp"
+                    android:layout_marginBottom="8dp"
+                    android:padding="10dp"
+                    android:background="@drawable/bg_input_field"
                     android:textColor="@color/colorTextSecondary"
-                    android:textSize="12sp"
-                    android:textStyle="bold"/>
+                    android:textSize="13sp"
+                    android:visibility="gone"/>
 
                 <LinearLayout
+                    android:id="@+id/rowAmount"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:paddingLeft="18dp"
+                    android:paddingRight="18dp"
+                    android:paddingTop="20dp">
+
+                    <!-- Знак расхода. Отдельным полем, а не в тексте суммы: в editAmount
+                         лежит выражение без знака (цифры и + - * /) — его разбирает
+                         сохранение и фильтр точности, и по нему же бьёт клавиатура. -->
+                    <TextView
+                        android:id="@+id/tvAmountSign"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/caprasimo"
+                        android:text="-"
+                        android:textColor="@color/colorexpanse"
+                        android:textSize="40sp"
+                        android:visibility="gone"/>
 
                     <EditText
-                        android:id="@+id/editAmountTo"
-                        android:layout_width="0dp"
+                        android:id="@+id/editAmount"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
                         android:background="@null"
-                        android:textColor="@color/colortransfer"
+                        android:cursorVisible="false"
+                        android:focusable="false"
+                        android:fontFamily="@font/caprasimo"
+                        android:gravity="center"
+                        android:hint="0.00"
+                        android:minWidth="80dp"
+                        android:textColor="@color/colorexpanse"
                         android:textColorHint="@color/colorTextHint"
-                        android:textSize="20sp"
-                        android:textStyle="bold"/>
+                        android:textSize="40sp"/>
 
                     <TextView
-                        android:id="@+id/tvCurrencySymbolTo"
+                        android:id="@+id/tvCurrencySymbol"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
                         android:textColor="@color/colorTextSecondary"
-                        android:textSize="14sp"
+                        android:textSize="20sp"
                         android:textStyle="bold"/>
                 </LinearLayout>
 
                 <TextView
-                    android:id="@+id/tvRateInfo"
+                    android:id="@+id/amountHint"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:textColor="@color/colorTextHint"
-                    android:textSize="11sp"/>
-            </LinearLayout>
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:text="@string/activity_transaction_amount_hint_text"
+                    android:textColor="@color/colorTextSecondary"
+                    android:textSize="12sp"
+                    android:textStyle="bold"/>
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="16dp"/>
-
-            <!-- Верхний слот: статья расхода / дохода, для перевода — «Откуда» -->
-            <LinearLayout
-                android:id="@+id/rowSlotTop"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="18dp"
-                android:layout_marginRight="18dp"
-                android:background="@drawable/bg_card_row"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingLeft="14dp"
-                android:paddingRight="14dp"
-                android:paddingTop="11dp"
-                android:paddingBottom="11dp"
-                android:onClick="onPickTop">
-
-                <ImageView
-                    android:id="@+id/imgSlotTop"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
-                    android:contentDescription="@null"/>
-
-                <EditText
-                    android:id="@+id/editSlotTop"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="12dp"
-                    android:background="@null"
-                    android:clickable="true"
-                    android:hint="@string/activity_transaction_edit_slot_top_hint"
-                    android:textColor="@color/colorTextPrimary"
-                    android:textColorHint="@color/colorTextHint"
-                    android:textSize="14sp"
-                    android:textStyle="bold"
-                    android:onClick="onPickTop"/>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="›"
-                    android:textColor="@color/colorPrimaryDark"
-                    android:textSize="15sp"/>
-            </LinearLayout>
-
-            <!-- «Поменять местами» «Откуда» и «Куда» — только у перевода (TransactionActivity.onSwapSlots) -->
-            <ImageView
-                android:id="@+id/btnSwapSlots"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="6dp"
-                android:layout_marginBottom="-2dp"
-                android:padding="8dp"
-                android:background="@drawable/bg_icon_circle"
-                android:src="@drawable/ic_kind_transfer"
-                android:rotation="90"
-                android:tint="@color/colorPrimary"
-                android:clickable="true"
-                android:focusable="true"
-                android:contentDescription="@string/operation_swap_accounts"
-                android:onClick="onSwapSlots"
-                android:visibility="gone"/>
-
-            <!-- Нижний слот: кошелёк, для перевода — «Куда» -->
-            <LinearLayout
-                android:id="@+id/rowSlotBottom"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="18dp"
-                android:layout_marginRight="18dp"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/bg_card_row"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingLeft="14dp"
-                android:paddingRight="14dp"
-                android:paddingTop="11dp"
-                android:paddingBottom="11dp"
-                android:onClick="onPickBottom">
-
-                <ImageView
-                    android:id="@+id/imgSlotBottom"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
-                    android:contentDescription="@null"/>
-
-                <EditText
-                    android:id="@+id/editSlotBottom"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="12dp"
-                    android:background="@null"
-                    android:clickable="true"
-                    android:hint="@string/activity_transaction_edit_slot_bottom_hint"
-                    android:textColor="@color/colorTextPrimary"
-                    android:textColorHint="@color/colorTextHint"
-                    android:textSize="14sp"
-                    android:textStyle="bold"
-                    android:onClick="onPickBottom"/>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="›"
-                    android:textColor="@color/colorPrimaryDark"
-                    android:textSize="15sp"/>
-            </LinearLayout>
-
-            <!-- Комиссия за перевод (только у вида «Перевод»): общий блок с формой шаблона
-                 (view_commission_block.xml, логика — CommissionBlock). -->
-            <include layout="@layout/view_commission_block"/>
-
-            <!-- Пока пишется комментарий, калькулятор (а с ним «Сохранить») убран, поэтому
-                 сохранить можно прямо из поля: полупрозрачная кнопка поверх его правого
-                 края. Показывает её updateKeypadVisibility; справа в поле оставлен отступ,
-                 чтобы текст не уходил под кнопку. -->
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:layout_marginLeft="18dp"
-                android:layout_marginRight="18dp"
-                android:layout_marginTop="8dp">
-
-                <EditText
-                    android:id="@+id/editComment"
+                <!-- Перевод между счетами в разных валютах: сумма в валюте счета-получателя,
+                     подставляется по курсу на дату операции, пока пользователь не введёт свою. -->
+                <LinearLayout
+                    android:id="@+id/rowAmountTo"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_input_pill"
-                    android:hint="@string/activity_transaction_edit_comment_hint"
-                    android:inputType="textCapSentences|textMultiLine"
-                    android:maxLines="3"
-                    android:minHeight="46dp"
-                    android:paddingLeft="18dp"
-                    android:paddingRight="60dp"
-                    android:paddingTop="12dp"
-                    android:paddingBottom="12dp"
-                    android:textColor="@color/colorTextPrimary"
-                    android:textColorHint="@color/colorTextHint"
-                    android:textSize="14sp"/>
+                    android:layout_marginLeft="18dp"
+                    android:layout_marginRight="18dp"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_card_row"
+                    android:orientation="vertical"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:visibility="gone">
 
+                    <TextView
+                        android:id="@+id/labelAmountTo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/activity_transaction_label_amount_to_text"
+                        android:textColor="@color/colorTextSecondary"
+                        android:textSize="12sp"
+                        android:textStyle="bold"/>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <EditText
+                            android:id="@+id/editAmountTo"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:background="@null"
+                            android:textColor="@color/colortransfer"
+                            android:textColorHint="@color/colorTextHint"
+                            android:textSize="20sp"
+                            android:textStyle="bold"/>
+
+                        <TextView
+                            android:id="@+id/tvCurrencySymbolTo"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:textColor="@color/colorTextSecondary"
+                            android:textSize="14sp"
+                            android:textStyle="bold"/>
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvRateInfo"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textColor="@color/colorTextHint"
+                        android:textSize="11sp"/>
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="16dp"/>
+
+                <!-- Верхний слот: статья расхода / дохода, для перевода — «Откуда» -->
+                <LinearLayout
+                    android:id="@+id/rowSlotTop"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="18dp"
+                    android:layout_marginRight="18dp"
+                    android:background="@drawable/bg_card_row"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp"
+                    android:paddingTop="11dp"
+                    android:paddingBottom="11dp"
+                    android:onClick="onPickTop">
+
+                    <ImageView
+                        android:id="@+id/imgSlotTop"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:contentDescription="@null"/>
+
+                    <EditText
+                        android:id="@+id/editSlotTop"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="12dp"
+                        android:background="@null"
+                        android:clickable="true"
+                        android:hint="@string/activity_transaction_edit_slot_top_hint"
+                        android:textColor="@color/colorTextPrimary"
+                        android:textColorHint="@color/colorTextHint"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:onClick="onPickTop"/>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="›"
+                        android:textColor="@color/colorPrimaryDark"
+                        android:textSize="15sp"/>
+                </LinearLayout>
+
+                <!-- «Поменять местами» «Откуда» и «Куда» — только у перевода (TransactionActivity.onSwapSlots) -->
+                <ImageView
+                    android:id="@+id/btnSwapSlots"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginBottom="-2dp"
+                    android:padding="8dp"
+                    android:background="@drawable/bg_icon_circle"
+                    android:src="@drawable/ic_kind_transfer"
+                    android:rotation="90"
+                    android:tint="@color/colorPrimary"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:contentDescription="@string/operation_swap_accounts"
+                    android:onClick="onSwapSlots"
+                    android:visibility="gone"/>
+
+                <!-- Нижний слот: кошелёк, для перевода — «Куда» -->
+                <LinearLayout
+                    android:id="@+id/rowSlotBottom"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="18dp"
+                    android:layout_marginRight="18dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_card_row"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp"
+                    android:paddingTop="11dp"
+                    android:paddingBottom="11dp"
+                    android:onClick="onPickBottom">
+
+                    <ImageView
+                        android:id="@+id/imgSlotBottom"
+                        android:layout_width="30dp"
+                        android:layout_height="30dp"
+                        android:contentDescription="@null"/>
+
+                    <EditText
+                        android:id="@+id/editSlotBottom"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="12dp"
+                        android:background="@null"
+                        android:clickable="true"
+                        android:hint="@string/activity_transaction_edit_slot_bottom_hint"
+                        android:textColor="@color/colorTextPrimary"
+                        android:textColorHint="@color/colorTextHint"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:onClick="onPickBottom"/>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="›"
+                        android:textColor="@color/colorPrimaryDark"
+                        android:textSize="15sp"/>
+                </LinearLayout>
+
+                <!-- Комиссия за перевод (только у вида «Перевод»): общий блок с формой шаблона
+                     (view_commission_block.xml, логика — CommissionBlock). -->
+                <include layout="@layout/view_commission_block"/>
+
+                <!-- Пока пишется комментарий, калькулятор (а с ним «Сохранить») убран, поэтому
+                     сохранить можно прямо из поля: полупрозрачная кнопка поверх его правого
+                     края. Показывает её updateKeypadVisibility; справа в поле оставлен отступ,
+                     чтобы текст не уходил под кнопку. -->
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:layout_marginLeft="18dp"
+                    android:layout_marginRight="18dp"
+                    android:layout_marginTop="8dp">
+
+                    <EditText
+                        android:id="@+id/editComment"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_input_pill"
+                        android:hint="@string/activity_transaction_edit_comment_hint"
+                        android:inputType="textCapSentences|textMultiLine"
+                        android:maxLines="3"
+                        android:minHeight="46dp"
+                        android:paddingLeft="18dp"
+                        android:paddingRight="60dp"
+                        android:paddingTop="12dp"
+                        android:paddingBottom="12dp"
+                        android:textColor="@color/colorTextPrimary"
+                        android:textColorHint="@color/colorTextHint"
+                        android:textSize="14sp"/>
+
+                    <ImageButton
+                        android:id="@+id/buttonSaveFloating"
+                        android:layout_width="44dp"
+                        android:layout_height="38dp"
+                        android:layout_gravity="end|center_vertical"
+                        android:layout_marginRight="4dp"
+                        android:background="@drawable/bg_key_primary"
+                        android:contentDescription="@string/caption_btn_save"
+                        android:padding="8dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_save"
+                        android:stateListAnimator="@null"
+                        android:visibility="gone"
+                        android:onClick="SaveClick"/>
+                </FrameLayout>
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- Клавиатура. Раскладка калькуляторная, а не телефонная: 789 сверху, 123 снизу,
+             служебный ряд (C ÷ × ⌫) наверху.
+
+             Собрана из двух блоков, а не из рядов: «Сохранить» занимает в правой колонке
+             две клетки, а ряд такое не выражает. Ширины колонок сходятся за счёт полей по
+             3dp у каждой клавиши — см. стиль KeypadKey; отступы клавиатуры на эти 3dp
+             уменьшены, чтобы край экрана остался прежним.
+
+             Подпись на клавише действия — знак покрасивее (× ÷ −), а в tag лежит
+             ASCII-оператор: именно он попадает в поле, и его же считает parseAmount.
+             Шрифт суммы (caprasimo) юникодных знаков может не знать — в поле только ASCII.
+
+             Пока набирается комментарий, блок скрыт целиком — см. updateKeypadVisibility. -->
+        <LinearLayout
+            android:id="@+id/keypad"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingLeft="11dp"
+            android:paddingRight="11dp"
+            android:paddingTop="5dp"
+            android:paddingBottom="11dp">
+
+            <!-- Три левые колонки: цифры и то, что набирается вместе с ними. -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="3"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView style="@style/KeypadKeyClear" android:tag="clear" android:text="C" android:onClick="onKeypadKey"/>
+                    <TextView style="@style/KeypadKeyOperator" android:tag="/" android:text="÷" android:onClick="onKeypadKey"/>
+                    <TextView style="@style/KeypadKeyOperator" android:tag="*" android:text="×" android:onClick="onKeypadKey"/>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView style="@style/KeypadKey" android:tag="7" android:text="7" android:onClick="onKeypadKey"/>
+                    <TextView style="@style/KeypadKey" android:tag="8" android:text="8" android:onClick="onKeypadKey"/>
+                    <TextView style="@style/KeypadKey" android:tag="9" android:text="9" android:onClick="onKeypadKey"/>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView style="@style/KeypadKey" android:tag="4" android:text="4" android:onClick="onKeypadKey"/>
+                    <TextView style="@style/KeypadKey" android:tag="5" android:text="5" android:onClick="onKeypadKey"/>
+                    <TextView style="@style/KeypadKey" android:tag="6" android:text="6" android:onClick="onKeypadKey"/>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView style="@style/KeypadKey" android:tag="1" android:text="1" android:onClick="onKeypadKey"/>
+                    <TextView style="@style/KeypadKey" android:tag="2" android:text="2" android:onClick="onKeypadKey"/>
+                    <TextView style="@style/KeypadKey" android:tag="3" android:text="3" android:onClick="onKeypadKey"/>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView style="@style/KeypadKey" android:tag="0" android:text="0" android:onClick="onKeypadKey"/>
+                    <TextView style="@style/KeypadKey" android:tag="000" android:text="000" android:textSize="18sp" android:onClick="onKeypadKey"/>
+                    <TextView style="@style/KeypadKey" android:tag="." android:text="." android:onClick="onKeypadKey"/>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Правая колонка. Клавиши в ней стоят друг под другом, поэтому ширину и вес
+                 из стиля (он рассчитан на ряд) переопределяем на месте. -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:id="@+id/keypadDel"
+                    style="@style/KeypadKeyIcon"
+                    android:layout_width="match_parent"
+                    android:layout_weight="0"
+                    android:contentDescription="@string/activity_transaction_keypad_del_content_description"
+                    android:src="@drawable/ic_backspace"
+                    android:tag="del"
+                    android:onClick="onKeypadKey"/>
+
+                <TextView style="@style/KeypadKeyOperator" android:layout_width="match_parent" android:layout_weight="0" android:tag="-" android:text="−" android:onClick="onKeypadKey"/>
+                <TextView style="@style/KeypadKeyOperator" android:layout_width="match_parent" android:layout_weight="0" android:tag="+" android:text="+" android:onClick="onKeypadKey"/>
+
+                <!-- Две клетки в высоту: 48 + зазор 6 + 48. Заметно крупнее клавиши,
+                     но экрана занимает меньше, чем отдельная строка под кнопку.
+
+                     Значок, а не подпись: в колонку шириной с клавишу «Сохранить» не влезает
+                     (см. ic_save.xml). Слово осталось в contentDescription — для TalkBack.
+                     Отступ задаёт размер дискеты: fitCenter вписывает её в остаток. -->
                 <ImageButton
-                    android:id="@+id/buttonSaveFloating"
-                    android:layout_width="44dp"
-                    android:layout_height="38dp"
-                    android:layout_gravity="end|center_vertical"
-                    android:layout_marginRight="4dp"
+                    android:id="@+id/buttonSave"
+                    android:layout_width="match_parent"
+                    android:layout_height="102dp"
+                    android:layout_margin="3dp"
                     android:background="@drawable/bg_key_primary"
                     android:contentDescription="@string/caption_btn_save"
-                    android:padding="8dp"
+                    android:padding="22dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_save"
                     android:stateListAnimator="@null"
-                    android:visibility="gone"
                     android:onClick="SaveClick"/>
-            </FrameLayout>
-        </LinearLayout>
-    </ScrollView>
-
-    <!-- Клавиатура. Раскладка калькуляторная, а не телефонная: 789 сверху, 123 снизу,
-         служебный ряд (C ÷ × ⌫) наверху.
-
-         Собрана из двух блоков, а не из рядов: «Сохранить» занимает в правой колонке
-         две клетки, а ряд такое не выражает. Ширины колонок сходятся за счёт полей по
-         3dp у каждой клавиши — см. стиль KeypadKey; отступы клавиатуры на эти 3dp
-         уменьшены, чтобы край экрана остался прежним.
-
-         Подпись на клавише действия — знак покрасивее (× ÷ −), а в tag лежит
-         ASCII-оператор: именно он попадает в поле, и его же считает parseAmount.
-         Шрифт суммы (caprasimo) юникодных знаков может не знать — в поле только ASCII.
-
-         Пока набирается комментарий, блок скрыт целиком — см. updateKeypadVisibility. -->
-    <LinearLayout
-        android:id="@+id/keypad"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingLeft="11dp"
-        android:paddingRight="11dp"
-        android:paddingTop="5dp"
-        android:paddingBottom="11dp">
-
-        <!-- Три левые колонки: цифры и то, что набирается вместе с ними. -->
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="3"
-            android:orientation="vertical">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <TextView style="@style/KeypadKeyClear" android:tag="clear" android:text="C" android:onClick="onKeypadKey"/>
-                <TextView style="@style/KeypadKeyOperator" android:tag="/" android:text="÷" android:onClick="onKeypadKey"/>
-                <TextView style="@style/KeypadKeyOperator" android:tag="*" android:text="×" android:onClick="onKeypadKey"/>
             </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <TextView style="@style/KeypadKey" android:tag="7" android:text="7" android:onClick="onKeypadKey"/>
-                <TextView style="@style/KeypadKey" android:tag="8" android:text="8" android:onClick="onKeypadKey"/>
-                <TextView style="@style/KeypadKey" android:tag="9" android:text="9" android:onClick="onKeypadKey"/>
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <TextView style="@style/KeypadKey" android:tag="4" android:text="4" android:onClick="onKeypadKey"/>
-                <TextView style="@style/KeypadKey" android:tag="5" android:text="5" android:onClick="onKeypadKey"/>
-                <TextView style="@style/KeypadKey" android:tag="6" android:text="6" android:onClick="onKeypadKey"/>
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <TextView style="@style/KeypadKey" android:tag="1" android:text="1" android:onClick="onKeypadKey"/>
-                <TextView style="@style/KeypadKey" android:tag="2" android:text="2" android:onClick="onKeypadKey"/>
-                <TextView style="@style/KeypadKey" android:tag="3" android:text="3" android:onClick="onKeypadKey"/>
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <TextView style="@style/KeypadKey" android:tag="0" android:text="0" android:onClick="onKeypadKey"/>
-                <TextView style="@style/KeypadKey" android:tag="000" android:text="000" android:textSize="18sp" android:onClick="onKeypadKey"/>
-                <TextView style="@style/KeypadKey" android:tag="." android:text="." android:onClick="onKeypadKey"/>
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Правая колонка. Клавиши в ней стоят друг под другом, поэтому ширину и вес
-             из стиля (он рассчитан на ряд) переопределяем на месте. -->
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <ImageView
-                android:id="@+id/keypadDel"
-                style="@style/KeypadKeyIcon"
-                android:layout_width="match_parent"
-                android:layout_weight="0"
-                android:contentDescription="@string/activity_transaction_keypad_del_content_description"
-                android:src="@drawable/ic_backspace"
-                android:tag="del"
-                android:onClick="onKeypadKey"/>
-
-            <TextView style="@style/KeypadKeyOperator" android:layout_width="match_parent" android:layout_weight="0" android:tag="-" android:text="−" android:onClick="onKeypadKey"/>
-            <TextView style="@style/KeypadKeyOperator" android:layout_width="match_parent" android:layout_weight="0" android:tag="+" android:text="+" android:onClick="onKeypadKey"/>
-
-            <!-- Две клетки в высоту: 48 + зазор 6 + 48. Заметно крупнее клавиши,
-                 но экрана занимает меньше, чем отдельная строка под кнопку.
-
-                 Значок, а не подпись: в колонку шириной с клавишу «Сохранить» не влезает
-                 (см. ic_save.xml). Слово осталось в contentDescription — для TalkBack.
-                 Отступ задаёт размер дискеты: fitCenter вписывает её в остаток. -->
-            <ImageButton
-                android:id="@+id/buttonSave"
-                android:layout_width="match_parent"
-                android:layout_height="102dp"
-                android:layout_margin="3dp"
-                android:background="@drawable/bg_key_primary"
-                android:contentDescription="@string/caption_btn_save"
-                android:padding="22dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_save"
-                android:stateListAnimator="@null"
-                android:onClick="SaveClick"/>
         </LinearLayout>
     </LinearLayout>
-</LinearLayout>
+</com.example.wallettransactions.Views.MaxWidthLayout>

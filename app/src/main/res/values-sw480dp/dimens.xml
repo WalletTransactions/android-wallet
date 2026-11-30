@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Широкий экран (openspec tablet-layout, D3): наименьшая сторона ≥ 480dp, любая ориентация.
+  Содержимое вкладок и формы операции — колонкой не шире content_max_width по центру.
+-->
+<resources>
+    <dimen name="content_max_width">640dp</dimen>
+</resources>

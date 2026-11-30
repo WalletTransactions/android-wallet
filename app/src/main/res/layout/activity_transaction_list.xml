@@ -29,96 +29,110 @@
         android:layout_weight="1"
         android:background="@color/colorBackground">
 
-        <LinearLayout
-            android:id="@+id/headerRow"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingLeft="18dp"
-            android:paddingRight="18dp"
-            android:paddingTop="10dp"
-            android:paddingBottom="12dp">
-
-            <include layout="@layout/view_tab_title"/>
-
-            <!-- Группировка ленты: раньше подменю Toolbar, теперь попап у кнопки. -->
-            <TextView
-                android:id="@+id/btnGroupBy"
-                android:layout_width="wrap_content"
-                android:layout_height="40dp"
-                android:background="@drawable/bg_pill_secondary"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:paddingLeft="12dp"
-                android:paddingRight="12dp"
-                android:textColor="@color/colorTextSecondary"
-                android:textSize="12.5sp"
-                android:textStyle="bold"
-                android:onClick="onPickGrouping"
-                tools:text="По дате"/>
-
-            <include layout="@layout/view_tab_actions"/>
-        </LinearLayout>
-
-        <!--
-          Раньше: ScrollView → ListView с высотой «по всем строкам» (setListViewHeightBasedOnChildren).
-          Так ListView создавал строку под каждую операцию сразу: за период «с 2018» это 8 тыс.
-          строк на главном потоке, и старт висел до ANR. Теперь список прокручивается сам и
-          переиспользует строки, а сводка периода уезжает вверх через AppBarLayout. Сводка
-          остаётся в дереве окна, поэтому findViewById из BaseTabActivity её находит.
-        -->
-        <androidx.coordinatorlayout.widget.CoordinatorLayout
-            android:id="@+id/scrollable"
+        <!-- Колонка содержимого: на широком экране не шире content_max_width по центру
+             (openspec tablet-layout, D3); на телефоне ограничения нет. -->
+        <com.example.wallettransactions.Views.MaxWidthLayout
+            android:id="@+id/contentColumn"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_below="@id/headerRow"
-            android:layout_above="@+id/bottomNav">
+            android:layout_above="@+id/bottomNav"
+            app:contentMaxWidth="@dimen/content_max_width">
 
-            <com.google.android.material.appbar.AppBarLayout
-                android:id="@+id/summaryBar"
+            <RelativeLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@android:color/transparent"
-                android:stateListAnimator="@null"
-                app:elevation="0dp">
+                android:layout_height="match_parent">
 
-                <!-- layout_width/height обязательны: без них <include> не применит scrollFlags. -->
-                <include
-                    layout="@layout/view_period_summary"
+                <LinearLayout
+                    android:id="@+id/headerRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:layout_scrollFlags="scroll"/>
-            </com.google.android.material.appbar.AppBarLayout>
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingLeft="18dp"
+                    android:paddingRight="18dp"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="12dp">
 
-            <ListView
-                android:id="@+id/listView"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:divider="@null"
-                android:dividerHeight="0dp"
-                android:nestedScrollingEnabled="true"
-                android:paddingTop="4dp"
-                android:paddingBottom="24dp"
-                android:scrollbars="none"
-                app:layout_behavior="@string/appbar_scrolling_view_behavior"/>
-        </androidx.coordinatorlayout.widget.CoordinatorLayout>
+                    <include layout="@layout/view_tab_title"/>
 
-        <com.google.android.material.floatingactionbutton.FloatingActionButton
-            android:id="@+id/btnUp"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_above="@+id/bottomNav"
-            android:layout_alignParentRight="true"
-            android:layout_marginBottom="12dp"
-            android:layout_marginRight="18dp"
-            android:onClick="btnUp"
-            app:backgroundTint="@color/colorSurfaceAlt"
-            app:fabCustomSize="36dp"
-            app:tint="@null"
-            app:srcCompat="@drawable/stm_up"/>
+                    <!-- Группировка ленты: раньше подменю Toolbar, теперь попап у кнопки. -->
+                    <TextView
+                        android:id="@+id/btnGroupBy"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_pill_secondary"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:paddingLeft="12dp"
+                        android:paddingRight="12dp"
+                        android:textColor="@color/colorTextSecondary"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold"
+                        android:onClick="onPickGrouping"
+                        tools:text="По дате"/>
+
+                    <include layout="@layout/view_tab_actions"/>
+                </LinearLayout>
+
+                <!--
+                  Раньше: ScrollView → ListView с высотой «по всем строкам» (setListViewHeightBasedOnChildren).
+                  Так ListView создавал строку под каждую операцию сразу: за период «с 2018» это 8 тыс.
+                  строк на главном потоке, и старт висел до ANR. Теперь список прокручивается сам и
+                  переиспользует строки, а сводка периода уезжает вверх через AppBarLayout. Сводка
+                  остаётся в дереве окна, поэтому findViewById из BaseTabActivity её находит.
+                -->
+                <androidx.coordinatorlayout.widget.CoordinatorLayout
+                    android:id="@+id/scrollable"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_below="@id/headerRow">
+
+                    <com.google.android.material.appbar.AppBarLayout
+                        android:id="@+id/summaryBar"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@android:color/transparent"
+                        android:stateListAnimator="@null"
+                        app:elevation="0dp">
+
+                        <!-- layout_width/height обязательны: без них <include> не применит scrollFlags. -->
+                        <include
+                            layout="@layout/view_period_summary"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:layout_scrollFlags="scroll"/>
+                    </com.google.android.material.appbar.AppBarLayout>
+
+                    <ListView
+                        android:id="@+id/listView"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:clipToPadding="false"
+                        android:divider="@null"
+                        android:dividerHeight="0dp"
+                        android:nestedScrollingEnabled="true"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="24dp"
+                        android:scrollbars="none"
+                        app:layout_behavior="@string/appbar_scrolling_view_behavior"/>
+                </androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+                <com.google.android.material.floatingactionbutton.FloatingActionButton
+                    android:id="@+id/btnUp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentBottom="true"
+                    android:layout_alignParentRight="true"
+                    android:layout_marginBottom="12dp"
+                    android:layout_marginRight="18dp"
+                    android:onClick="btnUp"
+                    app:backgroundTint="@color/colorSurfaceAlt"
+                    app:fabCustomSize="36dp"
+                    app:tint="@null"
+                    app:srcCompat="@drawable/stm_up"/>
+            </RelativeLayout>
+        </com.example.wallettransactions.Views.MaxWidthLayout>
 
         <include layout="@layout/view_bottom_nav"/>
     </RelativeLayout>

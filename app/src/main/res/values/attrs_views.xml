@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Views/MaxWidthLayout: колонка не шире contentMaxWidth по центру (0 — без ограничения). -->
+    <declare-styleable name="MaxWidthLayout">
+        <attr name="contentMaxWidth" format="dimension"/>
+    </declare-styleable>
+</resources>
