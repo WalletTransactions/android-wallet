@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Двухпанельные «Операции» (лента слева, форма справа): только планшет в альбоме
+         (values-sw480dp-land), openspec tablet-layout, D5. На телефоне форма — отдельный экран. -->
+    <bool name="form_two_pane">false</bool>
+</resources>

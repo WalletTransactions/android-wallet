@@ -280,18 +280,35 @@ openspec `tablet-layout`, спека `large-screen-layout`. Планшет в а
   невидимы, но держат место, тап ловит каждая ячейка. Колонка «Кошельков» в альбоме шире
   остальных — `@dimen/wallets_max_width` (960dp в `values-sw480dp-land`), иначе две карточки
   выходят по ~300dp.
-- **Форма операции — окно на планшете.** `TransactionActivity` объявлена с темой
-  `AppTheme.TransactionForm`: на телефоне и в портрете она равна `AppTheme.NoActionBar`, в
-  `values-sw480dp-land` добавляет `windowIsFloating` и затемнение ленты «Операций» за окном.
-  Ширину floating-окно само не знает — её ставит `onCreate` из `@dimen/form_window_width` (0 /
-  640dp), и только после `setContentView`: `PhoneWindow` при установке декора сбрасывает
-  floating-окно в `WRAP_CONTENT`. Двухпанельные «Операции» (форма во фрагменте справа от ленты)
-  не сделаны — причины в design.md change `tablet-layout`, D5.
+- **Форма операции — контроллер, два хозяина.** Код формы живёт в `TransactionForm`
+  (`ContextWrapper` над экраном-хозяином), а не в `TransactionActivity`. Связь с хозяином — интерфейс
+  `TransactionFormHost` (`startForResult` для экранов выбора, `onFormFinished(resultCode, data)` вместо
+  прежних `setResult`+`finish`). Раскладку `activity_transaction` раздувают с контроллером как с
+  контекстом (`TransactionForm.inflate`), поэтому `android:onClick` находит его публичные методы.
+  Хозяев двое: `TransactionActivity` (отдельный экран — телефон, портрет, вызовы из «ИИ»/«Долгов»/
+  импорта/шаблонов/«+» с других вкладок) и правая панель «Операций» в `MainActivity`.
+- **Состояние формы.** `saveSnapshot()`/`applySnapshot()`: исходные аргументы и набранное поверх.
+  `TransactionActivity` кладёт его в `onSaveInstanceState`; `MainActivity` — при открытой панели; при
+  пересоздании в портрете панели нет, и снимок уходит в `TransactionActivity` через
+  `cRestoreState`. По исходным аргументам форма поднимается заново, поэтому связанные проводки и
+  «оригиналы» для «что-то поменялось» берутся из базы, а не из снимка.
+- **Двухпанельные «Операции».** `activity_transaction_list.xml`: рядом с лентой `FrameLayout formPane`
+  (вес `@dimen/form_pane_weight`: 0 на телефоне, 1,5 в `values-sw480dp-land`; видимость ставит
+  `MainActivity` по `@bool/form_two_pane`). Тап по строке и «+» (`BaseTabActivity.launchOperationForm`,
+  хук) открывают форму в панели; открытая операция обведена (`TransactionArrayAdapter.selectedTranId`,
+  `bg_card_row_selected`); сохранить/удалить/«назад» очищают панель до подсказки и перечитывают ленту.
+  `MainActivity` объявлен с `adjustResize` — иначе набор комментария в панели не поднимает окно.
+- **Форма окном (запасной вариант).** Для формы не из ленты «Операций» `TransactionActivity` объявлена
+  с темой `AppTheme.TransactionForm`: на телефоне и в портрете она равна `AppTheme.NoActionBar`, в
+  `values-sw480dp-land` — `windowIsFloating` с затемнением. Ширину floating-окно само не знает — её ставит
+  `onCreate` из `@dimen/form_window_width` (0 / 640dp) **после** `setContentView` (`PhoneWindow` при
+  установке декора сбрасывает floating-окно в `WRAP_CONTENT`).
 - Тест: `NavRailLayoutTest` поднимает вкладки в профилях N8000 (`sw800dp`, альбом и
   портрет), нижней границы порога (`sw500dp-land`) и телефона (`sw411dp-land`) и проверяет
   рельсу и ширину колонки; `MaxWidthLayoutTest` — сам контейнер; `TabletColumnsTest` —
   упаковку сетки кошельков, `wallet_columns` по профилям и две колонки «Отчётов»;
-  `TransactionFormWindowTest` — окно формы на планшете в альбоме.
+  `TransactionFormWindowTest` — окно формы на планшете в альбоме; `TransactionFormStateTest` — клики
+  раскладки и состояние формы; `TwoPaneOperationsTest` — панель, подсветка, сохранение, поворот.
 
 ## Схема базы
 

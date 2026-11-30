@@ -25,20 +25,24 @@ import com.example.wallettransactions.Singleton
  *
  * Держит состояние блока и его отрисовку; выбор счёта и клавиатуру ведёт активность-хозяин.
  */
-class CommissionBlock(private val activity: Activity) {
+class CommissionBlock(private val activity: Context, root: View) {
 
-    val rowToggle: View = activity.findViewById(R.id.rowCommissionToggle)
-    val switchView: FrameLayout = activity.findViewById(R.id.switchCommission)
-    val details: View = activity.findViewById(R.id.groupCommissionDetails)
-    val imgAccount: ImageView = activity.findViewById(R.id.imgCommissionAccount)
-    val editAccount: EditText = activity.findViewById(R.id.editCommissionAccount)
-    val editAmount: EditText = activity.findViewById(R.id.editCommissionAmount)
-    val tvCurrency: TextView = activity.findViewById(R.id.tvCurrencySymbolCommission)
-    val radioFromSource: RadioButton = activity.findViewById(R.id.radioCommissionFromSource)
-    val radioFromDest: RadioButton = activity.findViewById(R.id.radioCommissionFromDest)
-    private val rowMode: View = activity.findViewById(R.id.rowCommissionMode)
-    private val modeFixed: TextView = activity.findViewById(R.id.commissionModeFixed)
-    private val modePercent: TextView = activity.findViewById(R.id.commissionModePercent)
+    /** Для экранов-хозяев (форма шаблона): блок лежит в содержимом окна. */
+    constructor(activity: Activity) : this(activity, activity.findViewById(android.R.id.content))
+
+
+    val rowToggle: View = root.findViewById(R.id.rowCommissionToggle)
+    val switchView: FrameLayout = root.findViewById(R.id.switchCommission)
+    val details: View = root.findViewById(R.id.groupCommissionDetails)
+    val imgAccount: ImageView = root.findViewById(R.id.imgCommissionAccount)
+    val editAccount: EditText = root.findViewById(R.id.editCommissionAccount)
+    val editAmount: EditText = root.findViewById(R.id.editCommissionAmount)
+    val tvCurrency: TextView = root.findViewById(R.id.tvCurrencySymbolCommission)
+    val radioFromSource: RadioButton = root.findViewById(R.id.radioCommissionFromSource)
+    val radioFromDest: RadioButton = root.findViewById(R.id.radioCommissionFromDest)
+    private val rowMode: View = root.findViewById(R.id.rowCommissionMode)
+    private val modeFixed: TextView = root.findViewById(R.id.commissionModeFixed)
+    private val modePercent: TextView = root.findViewById(R.id.commissionModePercent)
 
     var enabled = false
         private set

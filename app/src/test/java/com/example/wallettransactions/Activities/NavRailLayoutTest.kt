@@ -158,7 +158,7 @@ class NavRailLayoutTest {
     @Config(qualifiers = "sw800dp-w1280dp-h728dp-land-mdpi")
     fun n8000Landscape_contentColumn640_centeredInRightPart() {
         // «Кошельки» в альбоме — сетка из двух колонок, колонка шире: 960dp (этап 3, wallets_max_width).
-        assertColumn(expectedWidthDp = 640, walletsWidthDp = 960)
+        assertColumn(expectedWidthDp = 640, walletsWidthDp = 960, feedBesidePane = true)
     }
 
     @Test
@@ -173,7 +173,7 @@ class NavRailLayoutTest {
         assertColumn(expectedWidthDp = null)
     }
 
-    private fun assertColumn(expectedWidthDp: Int?, walletsWidthDp: Int? = expectedWidthDp) {
+    private fun assertColumn(expectedWidthDp: Int?, walletsWidthDp: Int? = expectedWidthDp, feedBesidePane: Boolean = false) {
         for (cls in columnTabs) {
             val c = open(cls)
             val a = c.get()
@@ -181,7 +181,12 @@ class NavRailLayoutTest {
             val column = a.findViewById<ViewGroup>(R.id.contentColumn)
             val content = column.getChildAt(0)
             val expectedWidthDp = if (cls == AccountActivity::class.java) walletsWidthDp else expectedWidthDp
-            if (expectedWidthDp == null) {
+            if (cls == MainActivity::class.java && feedBesidePane) {
+                // «Операции» в альбоме: рядом правая панель, лента занимает ~40% — уже колонки 640dp,
+                // поэтому содержимое заполняет свою колонку целиком (этап 4, двухпанельный режим).
+                assertEquals("$name: лента заполняет свою колонку", column.width, content.width)
+                assertTrue("$name: лента не шире 640dp", content.width <= 640 * a.resources.displayMetrics.density)
+            } else if (expectedWidthDp == null) {
                 assertEquals("$name: на телефоне без ограничения", column.width, content.width)
             } else {
                 val px = (expectedWidthDp * a.resources.displayMetrics.density).toInt()

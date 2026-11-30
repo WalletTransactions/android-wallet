@@ -23,4 +23,6 @@
     <dimen name="wallets_max_width">0dp</dimen>
     <!-- Ширина окна формы операции: 0 — на весь экран (телефон); openspec tablet-layout, D5. -->
     <dimen name="form_window_width">0dp</dimen>
+    <!-- Вес правой панели «Операций»: 0 — панели нет (телефон); лента при этом весит 1. -->
+    <item name="form_pane_weight" type="dimen" format="float">0</item>
 </resources>
