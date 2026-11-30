@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Планшет в альбоме (openspec tablet-layout, D5, запасной вариант): форма операции — окно
+  фиксированной ширины по центру, лента «Операций» видна приглушённой за ним. Ширину
+  задаёт TransactionActivity по @dimen/form_window_width: floating-окно иначе сжимается
+  по содержимому.
+-->
+<resources>
+    <style name="AppTheme.TransactionForm" parent="AppTheme.NoActionBar">
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:windowBackground">@color/colorBackground</item>
+    </style>
+</resources>

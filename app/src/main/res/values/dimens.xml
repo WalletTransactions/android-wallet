@@ -21,4 +21,6 @@
     <dimen name="content_max_width">0dp</dimen>
     <!-- Ширина колонки «Кошельков»: на телефоне без ограничения (openspec tablet-layout, D4). -->
     <dimen name="wallets_max_width">0dp</dimen>
+    <!-- Ширина окна формы операции: 0 — на весь экран (телефон); openspec tablet-layout, D5. -->
+    <dimen name="form_window_width">0dp</dimen>
 </resources>

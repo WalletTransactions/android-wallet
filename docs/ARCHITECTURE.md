@@ -280,10 +280,18 @@ openspec `tablet-layout`, спека `large-screen-layout`. Планшет в а
   невидимы, но держат место, тап ловит каждая ячейка. Колонка «Кошельков» в альбоме шире
   остальных — `@dimen/wallets_max_width` (960dp в `values-sw480dp-land`), иначе две карточки
   выходят по ~300dp.
+- **Форма операции — окно на планшете.** `TransactionActivity` объявлена с темой
+  `AppTheme.TransactionForm`: на телефоне и в портрете она равна `AppTheme.NoActionBar`, в
+  `values-sw480dp-land` добавляет `windowIsFloating` и затемнение ленты «Операций» за окном.
+  Ширину floating-окно само не знает — её ставит `onCreate` из `@dimen/form_window_width` (0 /
+  640dp), и только после `setContentView`: `PhoneWindow` при установке декора сбрасывает
+  floating-окно в `WRAP_CONTENT`. Двухпанельные «Операции» (форма во фрагменте справа от ленты)
+  не сделаны — причины в design.md change `tablet-layout`, D5.
 - Тест: `NavRailLayoutTest` поднимает вкладки в профилях N8000 (`sw800dp`, альбом и
   портрет), нижней границы порога (`sw500dp-land`) и телефона (`sw411dp-land`) и проверяет
   рельсу и ширину колонки; `MaxWidthLayoutTest` — сам контейнер; `TabletColumnsTest` —
-  упаковку сетки кошельков, `wallet_columns` по профилям и две колонки «Отчётов».
+  упаковку сетки кошельков, `wallet_columns` по профилям и две колонки «Отчётов»;
+  `TransactionFormWindowTest` — окно формы на планшете в альбоме.
 
 ## Схема базы
 
