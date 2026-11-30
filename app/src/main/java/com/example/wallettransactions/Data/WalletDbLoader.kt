@@ -1200,7 +1200,12 @@ object WalletDbLoader {
                 val icon = iconList.getIconByIdOrUnknown(currentIconId)
                 val currentIsArchived = cursor.getInt(isArchivedColumnIndex)==1
                 val currentSystemKind = AccountItem.SystemKind.fromValue(cursor.getInt(systemKindColumnIndex))
-                val currentKind = AccountItem.Kind.fromValue(cursor.getInt(kindColumnIndex))
+                // Строка в account_operating — это кошелёк, что бы ни лежало в account.kind: поле
+                // дублирует это явно (AccountItem.Kind), но с сервера (QA, старые данные) приходили
+                // кошельки с kind = 0 — они пропадали из списка кошельков и выбора кошелька и
+                // всплывали среди категорий. Инвариант «AccountOperatingItem всегда WALLET».
+                val currentKind = if (cursor.getInt(curIdColumnIndex) != 0) AccountItem.Kind.WALLET
+                else AccountItem.Kind.fromValue(cursor.getInt(kindColumnIndex))
 
 
                 val asset: AccountOperatingItem.AssetInfo? = if (cursor.isNull(assetTypeColumnIndex)) null else AccountOperatingItem.AssetInfo(cursor.getInt(assetTypeColumnIndex),

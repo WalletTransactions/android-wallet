@@ -13,6 +13,7 @@ import com.example.wallettransactions.Data.WalletDbHelper
 import com.example.wallettransactions.Data.WalletDbLoader
 import com.example.wallettransactions.DataItems.Accounts.AccountItem
 import com.example.wallettransactions.DataItems.Icon
+import com.example.wallettransactions.PeriodFilterState
 import com.example.wallettransactions.R
 import com.example.wallettransactions.Singleton
 
@@ -108,6 +109,9 @@ class AddCategoryActivity : AppCompatActivity() {
             null
         )
 
+        // Новая категория — новые строки в «Отчётах» и в справочнике: открытые вкладки
+        // перечитаются на onResume (иначе до перезапуска виден старый набор).
+        PeriodFilterState.get(this).markDataChanged()
         setResult(RESULT_OK)
         finish()
     }
