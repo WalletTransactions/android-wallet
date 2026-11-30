@@ -48,4 +48,5 @@
     <!-- First start: the database is created off the main thread (DbInitActivity) -->
     <string name="db_init_preparing">Preparing your wallet…</string>
     <string name="db_init_failed">Couldn\'t prepare the wallet: %1$s</string>
+    <string name="form_pane_hint">Pick an operation on the left, or tap “+” to add a new one</string>
 </resources>

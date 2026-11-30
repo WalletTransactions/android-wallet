@@ -136,4 +136,36 @@
 
         <include layout="@layout/view_bottom_nav"/>
     </RelativeLayout>
+
+    <!-- Правая панель: форма операции рядом с лентой (openspec tablet-layout, D5). На телефоне и
+         в портрете вес 0 и видимость GONE (MainActivity ставит её по @bool/form_two_pane) —
+         панели нет, форма открывается отдельным экраном, как раньше. -->
+    <FrameLayout
+        android:id="@+id/formPane"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="@dimen/form_pane_weight"
+        android:background="@color/colorBackground"
+        android:visibility="gone">
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="match_parent"
+            android:background="@color/colorSurfaceAlt"/>
+
+        <TextView
+            android:id="@+id/formPaneHint"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:padding="32dp"
+            android:text="@string/form_pane_hint"
+            android:textColor="@color/colorTextHint"
+            android:textSize="16sp"/>
+
+        <FrameLayout
+            android:id="@+id/formPaneContainer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"/>
+    </FrameLayout>
 </LinearLayout>

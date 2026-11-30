@@ -9,6 +9,9 @@ import android.os.Bundle
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.PopupMenu
 import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import androidx.activity.OnBackPressedCallback
 
 import android.widget.ListView
 import android.widget.TextView
@@ -39,6 +42,11 @@ class MainActivity : BaseTabActivity(), ListChanged {
 
     companion object {
         private const val requestCodeTransactionEdit = 1
+
+        /** Результаты экранов, запущенных формой в правой панели: базовый код + собственный код формы. */
+        private const val REQUEST_FORM_BASE = 7000
+
+        private const val STATE_PANE_FORM = "MainActivity.paneForm"
 
         /** ID счетов через запятую — контракт обмена с [FilterActivity]. */
         const val cFilterAccountList = "Transaction.AccountList"
@@ -87,6 +95,12 @@ class MainActivity : BaseTabActivity(), ListChanged {
                 intent.putExtra(TransactionActivity.cAmount, item.Amount)
                 intent.putExtra(TransactionActivity.cIsEdit, true)
 
+                // Планшет в альбоме: правка открывается в правой панели, лента остаётся на месте.
+                if (twoPane) {
+                    showFormInPane(intent.extras)
+                    return@setOnItemClickListener
+                }
+
                 @Suppress("DEPRECATION")
                 startActivityForResult(intent, requestCodeTransactionEdit)
             } catch (e: Exception) {
@@ -103,7 +117,15 @@ class MainActivity : BaseTabActivity(), ListChanged {
 
         setContentView(R.layout.activity_transaction_list)
         assignComponents()
+        initFormPane()
         initTabScreen(R.id.navOps, getString(R.string.tab_operations))
+
+        // Поворот с открытой формой: в альбоме на планшете она возвращается в правую панель, в
+        // портрете (панели нет) — открывается отдельным экраном; набранное в обоих случаях то же.
+        savedInstanceState?.getBundle(STATE_PANE_FORM)?.let { snapshot ->
+            if (twoPane) showFormInPane(null, snapshot)
+            else startFormScreen(snapshot)
+        }
 
         if (WalletApplication.hadCrash(this)) {
             showCrashRecoveryDialog()
@@ -194,6 +216,12 @@ class MainActivity : BaseTabActivity(), ListChanged {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
 
+        // Экран, который запустила форма из правой панели (выбор счёта, «Фильтр»).
+        if (requestCode >= REQUEST_FORM_BASE && requestCode < REQUEST_FORM_BASE + 100) {
+            form?.onActivityResult(requestCode - REQUEST_FORM_BASE, resultCode, data)
+            return
+        }
+
         if (requestCode == requestCodeTransactionEdit && resultCode == RESULT_OK && data != null) {
             val tranId = data.getIntExtra(TransactionActivity.cTranId, -1)
             if (tranId >= 0) {
@@ -202,6 +230,99 @@ class MainActivity : BaseTabActivity(), ListChanged {
                 reloadSharedAndTabData()
             }
         }
+    }
+
+    // ── Правая панель с формой (планшет в альбоме, openspec tablet-layout, D5) ───────
+
+    private var formPane: View? = null
+    private var formContainer: FrameLayout? = null
+    private var formHint: View? = null
+    private var form: TransactionForm? = null
+
+    /** Лента слева, форма справа: только там, где так заданы ресурсы (`sw480dp-land`). */
+    private val twoPane: Boolean get() = resources.getBoolean(R.bool.form_two_pane)
+
+    /** «Назад» при открытой форме закрывает панель (отмена), а не уходит с ленты. */
+    private val formBackCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            closeFormPane()
+        }
+    }
+
+    private val paneHost = object : TransactionFormHost {
+        @Suppress("DEPRECATION")
+        override fun startForResult(intent: Intent, requestCode: Int) {
+            startActivityForResult(intent, REQUEST_FORM_BASE + requestCode)
+        }
+
+        override fun onFormFinished(resultCode: Int, data: Intent?) {
+            closeFormPane()
+            // Сохранили или удалили: лента и итоги карточки пересчитываются, панель — снова подсказка.
+            if (resultCode == RESULT_OK) reloadSharedAndTabData()
+        }
+    }
+
+    private fun initFormPane() {
+        formPane = findViewById(R.id.formPane)
+        formContainer = findViewById(R.id.formPaneContainer)
+        formHint = findViewById(R.id.formPaneHint)
+        formPane?.visibility = if (twoPane) View.VISIBLE else View.GONE
+        onBackPressedDispatcher.addCallback(this, formBackCallback)
+    }
+
+    /**
+     * Открывает форму в правой панели: [args] — те же extras, что шли в `TransactionActivity`,
+     * [snapshot] — состояние после поворота. Прежняя открытая форма заменяется.
+     */
+    private fun showFormInPane(args: Bundle?, snapshot: Bundle? = null) {
+        val container = formContainer ?: return
+        container.removeAllViews()
+
+        val f = TransactionForm(this, paneHost)
+        val root = TransactionForm.inflate(this, f)
+        container.addView(root, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        form = f
+        f.init(root, args, snapshot)
+
+        // Подсвечиваем в ленте открытую на правку операцию; у новой выбранной строки нет.
+        val startArgs = snapshot?.getBundle(TransactionForm.SNAP_ARGS) ?: args
+        val editId = if (startArgs?.getBoolean(TransactionActivity.cIsEdit) == true)
+            startArgs.getInt(TransactionActivity.cTranId, -1) else -1
+        selectOperation(editId)
+
+        formHint?.visibility = View.GONE
+        formBackCallback.isEnabled = true
+    }
+
+    private fun closeFormPane() {
+        form = null
+        formContainer?.removeAllViews()
+        formHint?.visibility = View.VISIBLE
+        selectOperation(-1)
+        formBackCallback.isEnabled = false
+    }
+
+    private fun selectOperation(tranId: Int) {
+        if (TranAdapter.selectedTranId == tranId) return
+        TranAdapter.selectedTranId = tranId
+        TranAdapter.notifyDataSetChanged()
+    }
+
+    /** Портрет (панели нет): форма, открытая в альбоме, продолжается отдельным экраном. */
+    private fun startFormScreen(snapshot: Bundle) {
+        startOperationFormScreen(
+            Intent(this, TransactionActivity::class.java)
+                .putExtra(TransactionActivity.cRestoreState, snapshot))
+    }
+
+    override fun launchOperationForm(intent: Intent) {
+        if (twoPane) showFormInPane(intent.extras) else super.launchOperationForm(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        form?.let { outState.putBundle(STATE_PANE_FORM, it.saveSnapshot()) }
     }
 
     private fun updateSingleTransaction(tranId: Int) {

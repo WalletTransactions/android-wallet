@@ -489,6 +489,20 @@ abstract class BaseTabActivity : AppCompatActivity() {
         intent.putExtra(TransactionActivity.cAmount, 0.0)
         intent.putExtra(TransactionActivity.cIsEdit, false)
         putFilterPrefill(intent)
+        launchOperationForm(intent)
+    }
+
+    /**
+     * Открывает форму новой операции. По умолчанию — отдельным экраном; «Операции» на планшете
+     * в альбоме переопределяют и показывают форму в правой панели рядом с лентой.
+     */
+    protected open fun launchOperationForm(intent: Intent) {
+        startOperationFormScreen(intent)
+    }
+
+    /** Форма операции отдельным экраном; по результату вкладка перечитывается ([onActivityResult]). */
+    protected fun startOperationFormScreen(intent: Intent) {
+        @Suppress("DEPRECATION")
         startActivityForResult(intent, requestCodeSharedOperationAdd)
     }
 

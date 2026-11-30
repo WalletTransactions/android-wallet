@@ -52,4 +52,5 @@
     <!-- Первый запуск: база создаётся не на главном потоке (DbInitActivity) -->
     <string name="db_init_preparing">Готовим кошелёк…</string>
     <string name="db_init_failed">Не удалось подготовить кошелёк: %1$s</string>
+    <string name="form_pane_hint">Выберите операцию слева или нажмите «+», чтобы добавить новую</string>
 </resources>

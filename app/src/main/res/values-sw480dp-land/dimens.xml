@@ -11,4 +11,6 @@
     <dimen name="wallets_max_width">960dp</dimen>
     <!-- Форма операции — окно этой ширины по центру поверх ленты (D5, запасной вариант). -->
     <dimen name="form_window_width">640dp</dimen>
+    <!-- Лента : форма = 1 : 1,5 — лента около 40% ширины (D5). -->
+    <item name="form_pane_weight" type="dimen" format="float">1.5</item>
 </resources>

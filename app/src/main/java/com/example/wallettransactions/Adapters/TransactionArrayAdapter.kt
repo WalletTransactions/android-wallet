@@ -380,7 +380,25 @@ class TransactionArrayAdapter(
         return listItem
     }
 
+    /**
+     * Операция, открытая в правой панели «Операций» (планшет в альбоме, tablet-layout D5): её
+     * карточка обведена. `-1` — ничего не выбрано. На телефоне не задаётся никогда.
+     */
+    var selectedTranId: Int = -1
+
     override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+        val view = buildView(position, convertView, parent)
+        // Корень строки — заголовок дня и карточка (второй ребёнок) во всех трёх видах строк;
+        // подложку ставим всегда, а не только выбранной: строки переиспользуются списком.
+        val card = (view as? ViewGroup)?.takeIf { it.childCount > 1 }?.getChildAt(1)
+        if (card != null) {
+            val selected = selectedTranId >= 0 && tranList[position].IdTran == selectedTranId
+            card.setBackgroundResource(if (selected) R.drawable.bg_card_row_selected else R.drawable.bg_card_row)
+        }
+        return view
+    }
+
+    private fun buildView(position: Int, convertView: View?, parent: ViewGroup): View {
         val tran = tranList[position]
 
         if (tran.isRevaluation) return getRevaluationView(tran, convertView, parent)

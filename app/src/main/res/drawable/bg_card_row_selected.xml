@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Выбранная строка ленты на планшете: операция открыта в правой панели (tablet-layout, D5). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/colorSurface"/>
+    <stroke android:width="2dp" android:color="@color/colorPrimary"/>
+    <corners android:radius="20dp"/>
+</shape>
