@@ -32,8 +32,9 @@ import java.lang.reflect.Proxy
  * openspec tablet-layout, задачи 1.4–1.5, спека large-screen-layout: «Боковая рельса вместо
  * нижней панели» и «Широкий экран определяется по наименьшей стороне».
  *
- * Профили экрана задаются квалификаторами: N8000 в альбоме — 800×500 dp (sw500dp-land),
- * он же в портрете — 500×800 dp, Pixel 8 Pro в альбоме — sw411dp-land.
+ * Профили экрана задаются квалификаторами. N8000 — как его описывает сам планшет
+ * (`adb shell am get-config`): sw800dp, в альбоме w1280dp h728dp, в портрете w800dp h1208dp.
+ * Нижняя граница порога — sw500dp-land, Pixel 8 Pro в альбоме — sw411dp-land.
  */
 @RunWith(RobolectricTestRunner::class)
 class NavRailLayoutTest {
@@ -98,6 +99,18 @@ class NavRailLayoutTest {
         assertEquals("«+», Операции, Кошельки, Отчёты, Ещё — сверху вниз", tops.sorted(), tops)
         assertEquals(tops.size, tops.toSet().size)
         c.stop().destroy()
+    }
+
+    @Test
+    @Config(qualifiers = "sw800dp-w1280dp-h728dp-land-mdpi")
+    fun n8000Landscape_railShown() {
+        tabletLandscape_railOnEveryTab_oneItemHighlighted_noBottomNav()
+    }
+
+    @Test
+    @Config(qualifiers = "sw800dp-w800dp-h1208dp-port-mdpi")
+    fun n8000Portrait_noRail_bottomNavShown() {
+        assertPhoneLayout()
     }
 
     @Test

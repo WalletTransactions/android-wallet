@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Планшет в альбоме (openspec tablet-layout, D1): наименьшая сторона ≥ 480dp.
-  Порог не привычный sw600dp: Samsung N8000 при 160 dpi — 800×500 dp.
+  Порог ниже привычного sw600dp: ловит и 7-дюймовые планшеты. Samsung N8000 (160 dpi) — sw800dp.
   Вместо нижней панели — боковая рельса слева (view_nav_rail).
 -->
 <resources>
