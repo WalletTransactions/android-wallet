@@ -647,6 +647,8 @@ class TransactionActivity : AppCompatActivity() {
             db.endTransaction()
         }
 
+        // Удаление меняет цифры на всех вкладках, а не только на той, что запустила форму.
+        PeriodFilterState.get(this).markDataChanged()
         val resultIntent = Intent()
         resultIntent.putExtra(cTranId, mTranId)
         setResult(RESULT_OK, resultIntent)
@@ -1156,6 +1158,9 @@ class TransactionActivity : AppCompatActivity() {
             if (wallet != null && wallet.isOperatingAccount && (lastAsWallet == null || !lastAsWallet.isDebt))
                 AppSettings.setLastWalletId(this, wallet.id)
 
+            // Сохранение меняет цифры на всех вкладках («Отчёты», «Кошельки»), а не только на
+            // той, что запустила форму: поднятая ревизия заставит их перечитаться на onResume.
+            PeriodFilterState.get(this).markDataChanged()
             val resultIntent = Intent()
             resultIntent.putExtra(cTranId, mTranId)
             resultIntent.putExtra(cSavedOperationId, newRowId)
