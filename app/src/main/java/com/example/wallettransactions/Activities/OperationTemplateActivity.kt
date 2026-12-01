@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -18,6 +19,8 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 
 import com.example.wallettransactions.CalendarPicker
 import com.example.wallettransactions.Data.OperationTemplatesDb
@@ -251,9 +254,79 @@ class OperationTemplateActivity : AppCompatActivity() {
         mTvNextOccurrence = findViewById(R.id.tvNextOccurrence)
         mCommission = CommissionBlock(this)
         mCommission.showModes()
+        initKeypad()
     }
 
     private fun db(): SQLiteDatabase = Singleton.instance.getWritableDatabase(this)
+
+    // ── Клавиатура-калькулятор (view_keypad.xml, общая с окном операции) ─────────
+
+    /** Поля, которые набирает клавиатура: общая сумма и размер комиссии. */
+    private lateinit var mKeypadTargets: KeypadTargets
+    private lateinit var mKeypad: View
+
+    /** Точность размера комиссии: у «Фикса» — валюта кошелька списания, у «%» — [CommissionBlock.PERCENT_PRECISION]. */
+    private var mCommissionPrecision = 2
+
+    private fun initKeypad() {
+        mKeypad = findViewById(R.id.keypad)
+        mKeypadTargets = KeypadTargets(::precisionOf) { leaveText() }
+        mKeypadTargets.bind(mEditAmount)
+        mKeypadTargets.bind(mCommission.editAmount)
+        mKeypadTargets.select(mEditAmount)
+
+        // Долгое нажатие на ⌫ очищает поле целиком, а не по одному знаку.
+        findViewById<View>(R.id.keypadDel).setOnLongClickListener {
+            mKeypadTargets.clearTarget()
+            true
+        }
+
+        // Название и комментарий набираются системной клавиатурой; вдвоём с калькулятором
+        // они съедают почти весь экран, поэтому, пока она поднята, калькулятор прячем.
+        // Вместе с ним уходит «Сохранить» — вместо него поверх поля, в котором набирают,
+        // показывается полупрозрачная копия (как у комментария в окне операции).
+        val floatingName = findViewById<View>(R.id.buttonSaveFloatingName)
+        val floatingComment = findViewById<View>(R.id.buttonSaveFloating)
+        floatingName.alpha = 0.75f
+        floatingComment.alpha = 0.75f
+        val content = findViewById<View>(android.R.id.content)
+        content.viewTreeObserver.addOnGlobalLayoutListener {
+            val insets = ViewCompat.getRootWindowInsets(content)
+            val imeVisible = insets != null && insets.isVisible(WindowInsetsCompat.Type.ime())
+            val typingName = mEditName.hasFocus() && imeVisible
+            val typingComment = mEditComment.hasFocus() && imeVisible
+            val visibility = if (typingName || typingComment) View.GONE else View.VISIBLE
+            // Смена видимости сама вызывает перекладку — без проверок зациклились бы.
+            if (mKeypad.visibility != visibility) mKeypad.visibility = visibility
+            val nameVisibility = if (typingName) View.VISIBLE else View.GONE
+            if (floatingName.visibility != nameVisibility) floatingName.visibility = nameVisibility
+            val commentVisibility = if (typingComment) View.VISIBLE else View.GONE
+            if (floatingComment.visibility != commentVisibility) floatingComment.visibility = commentVisibility
+        }
+    }
+
+    /** Тап по полю суммы убирает системную клавиатуру у названия и комментария. */
+    private fun leaveText() {
+        if (!mEditName.hasFocus() && !mEditComment.hasFocus()) return
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+        imm.hideSoftInputFromWindow(mEditAmount.windowToken, 0)
+        mEditName.clearFocus()
+        mEditComment.clearFocus()
+    }
+
+    private fun precisionOf(field: EditText): Int =
+        if (field === mCommission.editAmount) mCommissionPrecision else currencyPrecision()
+
+    fun onKeypadKey(view: View) = mKeypadTargets.onKey(view)
+
+    /** «Сохранить» на клавиатуре — та же кнопка, что в окне операции ([view_keypad.xml]). */
+    fun SaveClick(view: View) = onSaveClick(view)
+
+    /** Комиссия: символ и точность зависят от кошелька списания и режима «Фикс» / «%». */
+    private fun updateCommissionCurrency() {
+        mCommissionPrecision = mCommission.updateCurrency(mAccFrom, mAccTo) ?: 2
+        AmountExpression.applyDecimalFilter(mCommission.editAmount, mCommissionPrecision)
+    }
 
     fun btnUp(view: View) {
         finish()
@@ -292,9 +365,10 @@ class OperationTemplateActivity : AppCompatActivity() {
         var wallet = asWallet(mAccFrom)
         if (wallet == null) wallet = asWallet(mAccTo)
         mTvCurrencySymbol.text = if (wallet != null) wallet.currency!!.symbol else ""
+        AmountExpression.applyDecimalFilter(mEditAmount, currencyPrecision())
 
         mCommission.setAvailable(mKind == Kind.transfer)
-        mCommission.updateCurrency(mAccFrom, mAccTo)
+        updateCommissionCurrency()
     }
 
     private fun renderSchedule() {
@@ -475,7 +549,7 @@ class OperationTemplateActivity : AppCompatActivity() {
 
     fun onToggleCommission(view: View) {
         mCommission.toggle()
-        mCommission.updateCurrency(mAccFrom, mAccTo)
+        updateCommissionCurrency()
     }
 
     fun onPickCommissionAccount(view: View) {
@@ -489,12 +563,12 @@ class OperationTemplateActivity : AppCompatActivity() {
     }
 
     fun onCommissionSideChanged(view: View) {
-        mCommission.updateCurrency(mAccFrom, mAccTo)
+        updateCommissionCurrency()
     }
 
     fun onCommissionModeClick(view: View) {
         mCommission.setPercent(view.id == R.id.commissionModePercent)
-        mCommission.updateCurrency(mAccFrom, mAccTo)
+        updateCommissionCurrency()
     }
 
     // ── Расписание ────────────────────────────────────────────────────────────
@@ -621,6 +695,9 @@ class OperationTemplateActivity : AppCompatActivity() {
     }
 
     fun onSaveClick(view: View) {
+        // В полях может лежать недописанное выражение («100+20×2») — сохраняем его значение.
+        mKeypadTargets.commitAll()
+
         val name = mEditName.text.toString().trim()
         if (name.isEmpty()) {
             toast(R.string.template_error_no_name)

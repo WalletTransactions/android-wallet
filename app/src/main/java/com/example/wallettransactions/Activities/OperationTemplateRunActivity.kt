@@ -78,10 +78,12 @@ class OperationTemplateRunActivity : AppCompatActivity() {
 
     private lateinit var mEditTotal: EditText
     private lateinit var mTvError: TextView
-    private lateinit var mBtnSave: TextView
+    /** «Сохранить» — клавиша на клавиатуре-калькуляторе (view_keypad.xml). */
+    private lateinit var mBtnSave: View
     private lateinit var mTvDate: TextView
     private lateinit var mTvTime: TextView
     private val mRowAmounts = ArrayList<EditText>()
+    private lateinit var mKeypadTargets: KeypadTargets
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -107,9 +109,18 @@ class OperationTemplateRunActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.tvTotalCurrency).text = mSymbol
         mEditTotal = findViewById(R.id.editTotal)
         mTvError = findViewById(R.id.tvLayoutError)
-        mBtnSave = findViewById(R.id.btnSaveRun)
+        mBtnSave = findViewById(R.id.buttonSave)
         mTvDate = findViewById(R.id.tvRunDate)
         mTvTime = findViewById(R.id.tvRunTime)
+
+        // Общая сумма и суммы проводок набираются калькулятором; точность — по валюте шаблона.
+        mKeypadTargets = KeypadTargets({ mPrecision })
+        mKeypadTargets.bind(mEditTotal)
+        AmountExpression.applyDecimalFilter(mEditTotal, mPrecision)
+        findViewById<View>(R.id.keypadDel).setOnLongClickListener {
+            mKeypadTargets.clearTarget()
+            true
+        }
 
         val container = findViewById<ViewGroup>(R.id.postings)
         val inflater = LayoutInflater.from(this)
@@ -121,6 +132,8 @@ class OperationTemplateRunActivity : AppCompatActivity() {
             row.findViewById<TextView>(R.id.runCurrency).text = mSymbol
             val edit = row.findViewById<EditText>(R.id.runAmount)
             edit.addTextChangedListener(watcher { if (!mUpdating) onPostingEdited(i) })
+            AmountExpression.applyDecimalFilter(edit, mPrecision)
+            mKeypadTargets.bind(edit, clickArea = row)
             mRowAmounts.add(edit)
             container.addView(row)
         }
@@ -128,6 +141,7 @@ class OperationTemplateRunActivity : AppCompatActivity() {
         val total = mTemplate.totalAmount
         if (total != null) mEditTotal.setText(format(total))
         mEditTotal.addTextChangedListener(watcher { if (!mUpdating) onTotalEdited() })
+        mKeypadTargets.select(mEditTotal)
 
         renderDate()
         onTotalEdited()
@@ -145,11 +159,26 @@ class OperationTemplateRunActivity : AppCompatActivity() {
 
     private fun format(v: BigDecimal): String = v.setScale(mPrecision, RoundingMode.HALF_UP).toPlainString()
 
+    /**
+     * Значение поля: число или выражение калькулятора («100+20×2»; недописанный хвост
+     * отбрасывается). Пусто — null, раскладки нет.
+     */
+    private fun valueOf(edit: EditText): BigDecimal? {
+        val text = edit.text.toString()
+        if (text.isBlank()) return null
+        return BigDecimal.valueOf(AmountExpression.parse(text)).setScale(mPrecision, RoundingMode.HALF_UP)
+    }
+
+    fun onKeypadKey(view: View) = mKeypadTargets.onKey(view)
+
+    /** «Сохранить» на клавиатуре — та же кнопка, что в окне операции ([view_keypad.xml]). */
+    fun SaveClick(view: View) = onSaveClick(view)
+
     // ── Раскладка ─────────────────────────────────────────────────────────────
 
     /** Общая сумма изменилась — суммы проводок раскладываются заново по режимам шаблона. */
     private fun onTotalEdited() {
-        val total = parse(mEditTotal.text.toString())
+        val total = valueOf(mEditTotal)
         mTotal = total
         if (total == null || total.signum() <= 0) {
             mAmounts = null
@@ -178,7 +207,7 @@ class OperationTemplateRunActivity : AppCompatActivity() {
     private fun onPostingEdited(index: Int) {
         val amounts = mAmounts ?: return
         val total = mTotal ?: return
-        val value = parse(mRowAmounts[index].text.toString()) ?: BigDecimal.ZERO
+        val value = valueOf(mRowAmounts[index]) ?: BigDecimal.ZERO
         val (newAmounts, newTotal) = TemplateLayout.edit(amounts, mRestIndex, total, index, value)
         mAmounts = newAmounts
         mTotal = newTotal
@@ -245,6 +274,9 @@ class OperationTemplateRunActivity : AppCompatActivity() {
     // ── Сохранение ────────────────────────────────────────────────────────────
 
     fun onSaveClick(view: View) {
+        // В полях может лежать недописанное выражение — сначала заменяем его значением
+        // (это же пересчитывает раскладку), потом решаем, можно ли сохранять.
+        mKeypadTargets.commitAll()
         if (!mBtnSave.isEnabled) return
         val amounts = mAmounts ?: return
         val ids = OperationTemplatesDb.apply(Singleton.instance.getWritableDatabase(this), mTemplate, amounts, mAt)

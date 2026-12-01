@@ -12,6 +12,22 @@
         <item name="android:layout_marginBottom">9dp</item>
     </style>
 
+    <!-- Полупрозрачная «Сохранить» поверх правого края текстового поля формы: показывается,
+         пока системная клавиатура убрала калькулятор (форма шаблона). Скрыта по умолчанию. -->
+    <style name="KeypadSaveFloating">
+        <item name="android:layout_width">44dp</item>
+        <item name="android:layout_height">38dp</item>
+        <item name="android:layout_gravity">end|center_vertical</item>
+        <item name="android:layout_marginRight">4dp</item>
+        <item name="android:background">@drawable/bg_key_primary</item>
+        <item name="android:contentDescription">@string/caption_btn_save</item>
+        <item name="android:padding">8dp</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:src">@drawable/ic_save</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:visibility">gone</item>
+    </style>
+
     <!-- Поле ввода в форме: пилюля на поверхности, высота 48. -->
     <style name="FormInputPill">
         <item name="android:layout_width">match_parent</item>

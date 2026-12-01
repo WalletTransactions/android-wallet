@@ -247,9 +247,44 @@ class OperationTemplateScreensTest {
     }
 
     @Test
+    fun run_expressionInTotal_isCalculatedAndLaidOut() {
+        val a = openRun(cashWithdrawal(total = null))
+        val total = a.findViewById<EditText>(R.id.editTotal)
+        total.setText("1000+500+50")
+        assertEquals("1500.00", rowAmount(a, 0).text.toString())
+        assertEquals("50.00", rowAmount(a, 1).text.toString())
+        assertTrue(a.isSaveEnabled())
+
+        // Недописанный хвост не обнуляет проводки.
+        total.setText("1550+")
+        assertEquals("1500.00", rowAmount(a, 0).text.toString())
+        assertTrue(a.isSaveEnabled())
+    }
+
+    @Test
+    fun run_expressionInPosting_recalculatesRest() {
+        val a = openRun(cashWithdrawal())
+        rowAmount(a, 1).setText("30+30")
+        assertEquals("1490.00", rowAmount(a, 0).text.toString())
+        assertTrue(a.isSaveEnabled())
+    }
+
+    @Test
+    fun run_keypadKeys_typeIntoTotal() {
+        val a = openRun(cashWithdrawal(total = null))
+        for (key in listOf("1", "0", "0", "0", "+", "5", "0")) {
+            val v = View(a)
+            v.tag = key
+            a.onKeypadKey(v)
+        }
+        assertEquals("1000+50", a.findViewById<EditText>(R.id.editTotal).text.toString())
+        assertEquals("1000.00", rowAmount(a, 0).text.toString())
+    }
+
+    @Test
     fun run_save_createsAllPostings_andToasts() {
         val a = openRun(cashWithdrawal())
-        a.onSaveClick(a.findViewById(R.id.btnSaveRun))
+        a.onSaveClick(a.findViewById(R.id.buttonSave))
         assertEquals("Создано операций: 2", ShadowToast.getTextOfLatestToast())
         assertTrue(a.isFinishing)
         assertEquals(2, intQuery("SELECT COUNT(*) FROM operation WHERE acc_fr_id = $card"))
@@ -266,7 +301,7 @@ class OperationTemplateScreensTest {
         OperationTemplatesDb.update(db, t)
 
         val a = openRun(t)
-        a.onSaveClick(a.findViewById(R.id.btnSaveRun))
+        a.onSaveClick(a.findViewById(R.id.buttonSave))
 
         val stored = OperationTemplatesDb.load(db, t.id)!!.schedule!!
         assertNull(stored.lastDate)

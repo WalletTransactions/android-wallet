@@ -75,10 +75,27 @@
             android:padding="18dp">
 
             <TextView style="@style/SettingsGroupLabel" android:text="@string/template_field_name"/>
-            <EditText
-                android:id="@+id/editName"
-                style="@style/FormInputPill"
-                android:inputType="textCapSentences"/>
+            <!-- Пока набирается название, калькулятор (а с ним «Сохранить») убран, поэтому
+                 сохранить можно прямо из поля: полупрозрачная кнопка поверх его правого
+                 края (как у комментария в окне операции). Показывает её updateKeypadVisibility;
+                 справа оставлен отступ, чтобы текст не уходил под кнопку. -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp">
+
+                <EditText
+                    android:id="@+id/editName"
+                    style="@style/FormInputPill"
+                    android:layout_marginBottom="0dp"
+                    android:paddingRight="60dp"
+                    android:inputType="textCapSentences"/>
+
+                <ImageButton
+                    android:id="@+id/buttonSaveFloatingName"
+                    style="@style/KeypadSaveFloating"
+                    android:onClick="SaveClick"/>
+            </FrameLayout>
 
             <!-- Тип операции: порядок вьюх в чипе важен — см. paintChip. -->
             <LinearLayout
@@ -157,7 +174,6 @@
                     android:layout_weight="1"
                     android:background="@null"
                     android:hint="@string/template_field_total_hint"
-                    android:inputType="numberDecimal"
                     android:singleLine="true"
                     android:textColor="@color/colorTextPrimary"
                     android:textColorHint="@color/colorTextHint"
@@ -174,11 +190,24 @@
             </LinearLayout>
 
             <TextView style="@style/SettingsGroupLabel" android:text="@string/activity_operation_template_text_5"/>
-            <EditText
-                android:id="@+id/editComment"
-                style="@style/FormInputPill"
-                android:hint="@string/activity_operation_template_edit_comment_hint"
-                android:inputType="textCapSentences"/>
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp">
+
+                <EditText
+                    android:id="@+id/editComment"
+                    style="@style/FormInputPill"
+                    android:layout_marginBottom="0dp"
+                    android:paddingRight="60dp"
+                    android:hint="@string/activity_operation_template_edit_comment_hint"
+                    android:inputType="textCapSentences"/>
+
+                <ImageButton
+                    android:id="@+id/buttonSaveFloating"
+                    style="@style/KeypadSaveFloating"
+                    android:onClick="SaveClick"/>
+            </FrameLayout>
 
             <!-- Комиссия за перевод: тот же блок, что в окне операции, плюс «Фикс» / «% от
                  суммы». Отрицательные поля гасят его собственные отступы 18dp. -->
@@ -413,18 +442,11 @@
                 android:textSize="12.5sp"/>
             </LinearLayout>
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:background="@drawable/bg_pill_primary"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:onClick="onSaveClick"
-                android:text="@string/activity_operation_template_text_20"
-                android:textColor="@color/colorSurface"
-                android:textSize="15sp"
-                android:textStyle="bold"/>
         </LinearLayout>
     </ScrollView>
+
+    <!-- Клавиатура-калькулятор — та же, что в окне операции (view_keypad.xml); «Сохранить»
+         живёт на ней, отдельной кнопки внизу формы нет. Пока набираются название или
+         комментарий, она скрыта — см. updateKeypadVisibility. -->
+    <include layout="@layout/view_keypad"/>
 </LinearLayout>

@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Клавиатура-калькулятор: общая для окна операции (activity_transaction.xml) и формы
+     шаблона (activity_operation_template.xml). Раскладка калькуляторная, а не телефонная:
+     789 сверху, 123 снизу, служебный ряд (C ÷ ×) наверху.
+
+     Собрана из двух блоков, а не из рядов: «Сохранить» занимает в правой колонке
+     две клетки, а ряд такое не выражает. Ширины колонок сходятся за счёт полей по
+     3dp у каждой клавиши — см. стиль KeypadKey; отступы клавиатуры на эти 3dp
+     уменьшены, чтобы край экрана остался прежним.
+
+     Подпись на клавише действия — знак покрасивее (× ÷ −), а в tag лежит
+     ASCII-оператор: именно он попадает в поле, и его же считает AmountExpression.
+     Шрифт суммы (caprasimo) юникодных знаков может не знать — в поле только ASCII.
+
+     Клики разбирает хозяин окна: onKeypadKey(View) и SaveClick(View). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/keypad"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingLeft="11dp"
+    android:paddingRight="11dp"
+    android:paddingTop="5dp"
+    android:paddingBottom="11dp">
+
+    <!-- Три левые колонки: цифры и то, что набирается вместе с ними. -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="3"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView style="@style/KeypadKeyClear" android:tag="clear" android:text="C" android:onClick="onKeypadKey"/>
+            <TextView style="@style/KeypadKeyOperator" android:tag="/" android:text="÷" android:onClick="onKeypadKey"/>
+            <TextView style="@style/KeypadKeyOperator" android:tag="*" android:text="×" android:onClick="onKeypadKey"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView style="@style/KeypadKey" android:tag="7" android:text="7" android:onClick="onKeypadKey"/>
+            <TextView style="@style/KeypadKey" android:tag="8" android:text="8" android:onClick="onKeypadKey"/>
+            <TextView style="@style/KeypadKey" android:tag="9" android:text="9" android:onClick="onKeypadKey"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView style="@style/KeypadKey" android:tag="4" android:text="4" android:onClick="onKeypadKey"/>
+            <TextView style="@style/KeypadKey" android:tag="5" android:text="5" android:onClick="onKeypadKey"/>
+            <TextView style="@style/KeypadKey" android:tag="6" android:text="6" android:onClick="onKeypadKey"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView style="@style/KeypadKey" android:tag="1" android:text="1" android:onClick="onKeypadKey"/>
+            <TextView style="@style/KeypadKey" android:tag="2" android:text="2" android:onClick="onKeypadKey"/>
+            <TextView style="@style/KeypadKey" android:tag="3" android:text="3" android:onClick="onKeypadKey"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView style="@style/KeypadKey" android:tag="0" android:text="0" android:onClick="onKeypadKey"/>
+            <TextView style="@style/KeypadKey" android:tag="000" android:text="000" android:textSize="18sp" android:onClick="onKeypadKey"/>
+            <TextView style="@style/KeypadKey" android:tag="." android:text="." android:onClick="onKeypadKey"/>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Правая колонка. Клавиши в ней стоят друг под другом, поэтому ширину и вес
+         из стиля (он рассчитан на ряд) переопределяем на месте. -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <ImageView
+            android:id="@+id/keypadDel"
+            style="@style/KeypadKeyIcon"
+            android:layout_width="match_parent"
+            android:layout_weight="0"
+            android:contentDescription="@string/activity_transaction_keypad_del_content_description"
+            android:src="@drawable/ic_backspace"
+            android:tag="del"
+            android:onClick="onKeypadKey"/>
+
+        <TextView style="@style/KeypadKeyOperator" android:layout_width="match_parent" android:layout_weight="0" android:tag="-" android:text="−" android:onClick="onKeypadKey"/>
+        <TextView style="@style/KeypadKeyOperator" android:layout_width="match_parent" android:layout_weight="0" android:tag="+" android:text="+" android:onClick="onKeypadKey"/>
+
+        <!-- Две клетки в высоту: 48 + зазор 6 + 48. Заметно крупнее клавиши,
+             но экрана занимает меньше, чем отдельная строка под кнопку.
+
+             Значок, а не подпись: в колонку шириной с клавишу «Сохранить» не влезает
+             (см. ic_save.xml). Слово осталось в contentDescription — для TalkBack.
+             Отступ задаёт размер дискеты: fitCenter вписывает её в остаток. -->
+        <ImageButton
+            android:id="@+id/buttonSave"
+            android:layout_width="match_parent"
+            android:layout_height="102dp"
+            android:layout_margin="3dp"
+            android:background="@drawable/bg_key_primary"
+            android:contentDescription="@string/caption_btn_save"
+            android:padding="22dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_save"
+            android:stateListAnimator="@null"
+            android:onClick="SaveClick"/>
+    </LinearLayout>
+</LinearLayout>
