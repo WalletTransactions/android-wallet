@@ -465,20 +465,27 @@ class TransactionArrayAdapter(
         private const val TYPE_REVALUATION = 2
 
         /** Название дня/недели в шапке группы; у дневной и недельной группировки оно общее. */
-        private fun dayOrWeekName(dt: Date): String {
+        internal fun dayOrWeekName(dt: Date, now: Date = Date()): String {
             var dateFormat = "%1\$tB"
-            val diffDays = ((Date().time - dt.time) / (24 * 60 * 60 * 1000)).toInt()
+            // Разница в календарных днях, а не в сутках по 24 часа: иначе вчерашняя
+            // операция в 23:00 при «сейчас 10:00» попадала в «Today», а завтрашняя —
+            // туда же из-за отсечения дроби к нулю.
+            val zone = java.time.ZoneId.systemDefault()
+            val diffDays = java.time.temporal.ChronoUnit.DAYS.between(
+                dt.toInstant().atZone(zone).toLocalDate(),
+                now.toInstant().atZone(zone).toLocalDate()
+            ).toInt()
 
             dateFormat = if (diffDays == 1)
                 "Yesterday"
             else if (diffDays == 0)
                 "Today"
-            else if (diffDays < 7)
+            else if (abs(diffDays) < 7)
                 "%1\$ta, %1\$td $dateFormat"
             else
                 "%1\$td $dateFormat"
 
-            if (diffDays > 365)
+            if (abs(diffDays) > 365)
                 dateFormat = "$dateFormat %1\$tY"
 
             return String.format(dateFormat, dt.time)
