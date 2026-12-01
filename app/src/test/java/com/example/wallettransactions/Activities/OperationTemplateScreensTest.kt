@@ -170,6 +170,29 @@ class OperationTemplateScreensTest {
     }
 
     @Test
+    fun longPress_menuOffersRunEditDelete_andRunOpensRunScreen() {
+        cashWithdrawal()
+        val a = open(OperationTemplateListActivity::class.java, Intent(context, OperationTemplateListActivity::class.java))
+        val list = a.findViewById<android.widget.ListView>(R.id.listTemplates)
+        val row = list.adapter.getView(0, null, list)
+
+        row.findViewById<View>(R.id.tplContent).performLongClick()
+
+        val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
+        val items = dialog.listView.adapter
+        assertEquals(
+            "в меню: запустить, изменить, удалить — в этом порядке",
+            listOf("Запустить", "Изменить", "Удалить"),
+            (0 until items.count).map { items.getItem(it).toString() }
+        )
+
+        dialog.listView.performItemClick(items.getView(0, null, dialog.listView), 0, 0)
+        val started = shadowOf(a).nextStartedActivity
+        assertNotNull("«Запустить» открыл экран запуска", started)
+        assertEquals(OperationTemplateRunActivity::class.java.name, started.component!!.className)
+    }
+
+    @Test
     fun moreTab_opensTemplates_andHasNoRecurringRow() {
         // Только onCreate: onResume спрашивает хранилище токенов, которого нет под Robolectric.
         val c = Robolectric.buildActivity(MoreActivity::class.java, Intent(context, MoreActivity::class.java)).create()
