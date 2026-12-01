@@ -5,6 +5,7 @@
     <string name="template_list_empty">No templates yet.</string>
     <string name="template_list_add">+ Add template</string>
     <string name="template_manual">Manual</string>
+    <string name="template_action_run">Run</string>
     <string name="template_action_edit">Edit</string>
     <string name="template_delete_question">Delete the template?</string>
     <string name="template_delete_message">Operations already created will stay.</string>

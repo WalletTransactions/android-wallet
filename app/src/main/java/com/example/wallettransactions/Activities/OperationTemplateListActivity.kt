@@ -129,8 +129,15 @@ class OperationTemplateListActivity : AppCompatActivity() {
     private fun showActions(t: OperationTemplate) {
         AlertDialog.Builder(this)
                 .setTitle(t.name)
-                .setItems(arrayOf(getString(R.string.template_action_edit), getString(R.string.action_delete))) { _, which ->
-                    if (which == 0) openEdit(t) else confirmDelete(t)
+                .setItems(arrayOf(
+                        getString(R.string.template_action_run),
+                        getString(R.string.template_action_edit),
+                        getString(R.string.action_delete))) { _, which ->
+                    when (which) {
+                        0 -> openRun(t)
+                        1 -> openEdit(t)
+                        else -> confirmDelete(t)
+                    }
                 }
                 .show()
     }
