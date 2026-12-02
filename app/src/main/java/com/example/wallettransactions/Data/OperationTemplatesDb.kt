@@ -51,7 +51,10 @@ object OperationTemplatesDb {
     private fun query(db: SQLiteDatabase, where: String?, args: Array<String>?): List<OperationTemplate> {
         val result = ArrayList<OperationTemplate>()
         val byId = HashMap<Int, OperationTemplate>()
-        db.query(T.TABLE_NAME, null, where, args, null, null, T._ID).use { c ->
+        // Мягко удалённые шаблоны и шаги (v96) не видны нигде, кроме синка.
+        val live = T.COLUMN_DELETED_AT + " IS NULL"
+        db.query(T.TABLE_NAME, null, if (where == null) live else "($where) AND $live", args,
+                null, null, T._ID).use { c ->
             while (c.moveToNext()) {
                 val t = templateFromCursor(c)
                 result.add(t)
@@ -59,12 +62,22 @@ object OperationTemplatesDb {
             }
         }
         if (result.isEmpty()) return result
+        // Недоступные шаблоны (счёт шага удалён или отсутствует) считаем одним проходом по живым счетам.
+        val liveAccounts = HashSet<Int>()
+        db.rawQuery("SELECT " + WalletContract.AccountEntry._ID + " FROM " + WalletContract.AccountEntry.TABLE_NAME +
+                " WHERE " + WalletContract.AccountEntry.COLUMN_DELETED_AT + " IS NULL", null).use { c ->
+            while (c.moveToNext()) liveAccounts.add(c.getInt(0))
+        }
         db.query(S.TABLE_NAME, null,
-                S.COLUMN_TEMPLATE_ID + " IN (" + byId.keys.joinToString(",") + ")", null,
+                S.COLUMN_TEMPLATE_ID + " IN (" + byId.keys.joinToString(",") + ") AND " +
+                        S.COLUMN_DELETED_AT + " IS NULL", null,
                 null, null, S.COLUMN_TEMPLATE_ID + ", " + S.COLUMN_NUM).use { c ->
             while (c.moveToNext()) {
                 val templateId = c.getInt(c.getColumnIndexOrThrow(S.COLUMN_TEMPLATE_ID))
-                byId[templateId]?.steps?.add(stepFromCursor(c))
+                val step = stepFromCursor(c)
+                val owner = byId[templateId] ?: continue
+                owner.steps.add(step)
+                if (step.accFromId !in liveAccounts || step.accToId !in liveAccounts) owner.unavailable = true
             }
         }
         return result
@@ -167,9 +180,11 @@ object OperationTemplatesDb {
         try {
             if (db.update(T.TABLE_NAME, headerValues(t, withUuid = false),
                             T._ID + " = ?", arrayOf(t.id.toString())) != 1) return 0
+            // Только живые шаги: удалённые остаются в базе до подтверждения сервером (v96).
             val existing = HashMap<Int, String>()
             db.query(S.TABLE_NAME, arrayOf(S.COLUMN_NUM, S.COLUMN_UUID),
-                    S.COLUMN_TEMPLATE_ID + " = ?", arrayOf(t.id.toString()), null, null, null).use { c ->
+                    S.COLUMN_TEMPLATE_ID + " = ? AND " + S.COLUMN_DELETED_AT + " IS NULL",
+                    arrayOf(t.id.toString()), null, null, S._ID).use { c ->
                 while (c.moveToNext()) existing[c.getInt(0)] = c.getString(1)
             }
             for (s in t.steps) {
@@ -177,18 +192,17 @@ object OperationTemplatesDb {
                 if (uuid != null) {
                     s.uuid = uuid
                     db.update(S.TABLE_NAME, stepValues(t.id, s),
-                            S.COLUMN_TEMPLATE_ID + " = ? AND " + S.COLUMN_NUM + " = ?",
-                            arrayOf(t.id.toString(), s.num.toString()))
+                            S.COLUMN_UUID + " = ?", arrayOf(uuid))
                 } else {
                     val sid = db.insert(S.TABLE_NAME, null, stepValues(t.id, s))
                     if (sid <= 0) return 0
                     s.id = sid.toInt()
                 }
             }
-            val keep = t.steps.map { it.num }
-            db.delete(S.TABLE_NAME, S.COLUMN_TEMPLATE_ID + " = ?" +
-                    (if (keep.isEmpty()) "" else " AND " + S.COLUMN_NUM + " NOT IN (" + keep.joinToString(",") + ")"),
-                    arrayOf(t.id.toString()))
+            val keep = t.steps.map { it.num }.toSet()
+            for ((num, uuid) in existing) {
+                if (num !in keep) softDelete(db, S.TABLE_NAME, S.COLUMN_UUID + " = ?", arrayOf(uuid))
+            }
             db.setTransactionSuccessful()
             return 1
         } finally {
@@ -196,11 +210,30 @@ object OperationTemplatesDb {
         }
     }
 
-    /** Уже созданные по шаблону операции остаются — удаляются только шаблон и его шаги. */
+    /**
+     * Уже созданные по шаблону операции остаются — удаляются только шаблон и его шаги.
+     * Удаление мягкое (v96): отметка `deleted_at` едет на сервер как обычное изменение, строки
+     * чистит синк после подтверждения.
+     */
     @JvmStatic
     fun delete(db: SQLiteDatabase, id: Int): Int {
-        // Шаги уходят каскадом (ON DELETE CASCADE на template_id).
-        return db.delete(T.TABLE_NAME, T._ID + " = ?", arrayOf(id.toString()))
+        db.beginTransaction()
+        try {
+            val n = softDelete(db, T.TABLE_NAME, T._ID + " = ? AND " + T.COLUMN_DELETED_AT + " IS NULL",
+                    arrayOf(id.toString()))
+            softDelete(db, S.TABLE_NAME, S.COLUMN_TEMPLATE_ID + " = ? AND " + S.COLUMN_DELETED_AT + " IS NULL",
+                    arrayOf(id.toString()))
+            db.setTransactionSuccessful()
+            return n
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    private fun softDelete(db: SQLiteDatabase, table: String, where: String, args: Array<String>): Int {
+        val cv = ContentValues()
+        cv.put("deleted_at", System.currentTimeMillis())
+        return db.update(table, cv, where, args)
     }
 
     /**
@@ -223,11 +256,24 @@ object OperationTemplatesDb {
         updateSchedule(db, t)
     }
 
-    /** Только колонки расписания — генератор и переключатель не трогают шаги. */
+    /**
+     * Только колонки расписания — генератор и переключатель не трогают шаги. `is_active` и
+     * `last_date` — состояние устройства и на сервер не уходят (v96, design D4), поэтому такая
+     * запись не должна помечать шаблон неотправленным: тот же приём «через dirty = 2», что
+     * у применения загрузки (триггер реагирует только на запись без смены `dirty`).
+     */
     private fun updateSchedule(db: SQLiteDatabase, t: OperationTemplate): Int {
+        var oldDirty = 1
+        db.rawQuery("SELECT dirty FROM " + T.TABLE_NAME + " WHERE " + T._ID + " = ?",
+                arrayOf(t.id.toString())).use { c -> if (c.moveToFirst()) oldDirty = c.getInt(0) }
         val cv = ContentValues()
         putSchedule(cv, t.schedule)
-        return db.update(T.TABLE_NAME, cv, T._ID + " = ?", arrayOf(t.id.toString()))
+        cv.put(T.COLUMN_DIRTY, 2)
+        val n = db.update(T.TABLE_NAME, cv, T._ID + " = ?", arrayOf(t.id.toString()))
+        val restore = ContentValues()
+        restore.put(T.COLUMN_DIRTY, oldDirty)
+        db.update(T.TABLE_NAME, restore, T._ID + " = ?", arrayOf(t.id.toString()))
+        return n
     }
 
     private fun headerValues(t: OperationTemplate, withUuid: Boolean): ContentValues {
@@ -312,22 +358,40 @@ object OperationTemplatesDb {
      * Проводки по шагам и связки комиссии — без своей транзакции, её держит вызывающий.
      * Сбой любой вставки — исключение, вызывающий откатывает всё.
      */
-    private fun insertPostings(db: SQLiteDatabase, t: OperationTemplate, amounts: List<BigDecimal>, at: LocalDateTime): List<Long> {
+    private fun insertPostings(db: SQLiteDatabase, t: OperationTemplate, amounts: List<BigDecimal>, at: LocalDateTime,
+                               deterministic: Boolean = false): List<Long> {
         require(amounts.size == t.steps.size) { "amounts do not match steps" }
         val date = at.format(DATE_TIME)
         val ids = ArrayList<Long>()
         val idByNum = HashMap<Int, Long>()
         for ((i, s) in t.steps.withIndex()) {
-            val id = WalletDbCRUD.InsertOperation(db, date, s.accFromId, s.accToId,
-                    amounts[i].toDouble(), t.commentFor(s))
+            val id: Long
+            if (deterministic) {
+                // Повтор по расписанию (design D2–D3): uuid один на всех устройствах. Операция с
+                // таким uuid уже есть (пришла с другого устройства или была удалена) — не создаём.
+                val uuid = TemplateUuids.operation(t.uuid, at, s.uuid)
+                if (WalletDbCRUD.FindOperationByUuid(db, uuid) != null) continue
+                id = WalletDbCRUD.InsertOperationWithUuid(db, uuid, date, s.accFromId, s.accToId,
+                        amounts[i].toDouble(), t.commentFor(s))
+            } else {
+                id = WalletDbCRUD.InsertOperation(db, date, s.accFromId, s.accToId,
+                        amounts[i].toDouble(), t.commentFor(s))
+            }
             if (id <= 0) throw IllegalStateException("insert operation failed, template " + t.id + " step " + s.num)
             ids.add(id)
             idByNum[s.num] = id
         }
         for (s in t.steps) {
             val of = s.commissionOfNum ?: continue
-            val mainId = idByNum[of] ?: throw IllegalStateException("commission of missing step $of")
-            WalletDbCRUD.LinkOperations(db, mainId, idByNum[s.num]!!, OperationItem.LinkType.COMMISSION)
+            // Комиссия или основная проводка пропущены (уже существуют) — связка пришла вместе с ними.
+            val mainId = idByNum[of] ?: continue
+            val commissionId = idByNum[s.num] ?: continue
+            if (deterministic) {
+                WalletDbCRUD.LinkOperations(db, mainId, commissionId, OperationItem.LinkType.COMMISSION,
+                        TemplateUuids.commissionLink(t.uuid, at, s.uuid))
+            } else {
+                WalletDbCRUD.LinkOperations(db, mainId, commissionId, OperationItem.LinkType.COMMISSION)
+            }
         }
         return ids
     }
@@ -371,7 +435,7 @@ object OperationTemplatesDb {
                 if (due.isEmpty()) continue
 
                 for (at in due) {
-                    val got = insertPostings(db, t, layout.amounts, at)
+                    val got = insertPostings(db, t, layout.amounts, at, deterministic = true)
                     ids.addAll(got)
                     created += got.size
                 }

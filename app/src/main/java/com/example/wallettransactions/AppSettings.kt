@@ -62,6 +62,7 @@ object AppSettings {
     private const val PREF_FULL_RELOAD_PENDING = "syncFullReloadPending"
     private const val PREF_LEDGER_REREAD_PENDING = "syncLedgerRereadPending"
     private const val PREF_DEBTS_REDIRTY_PENDING = "debts_redirty_pending"
+    private const val PREF_TEMPLATES_REDIRTY_PENDING = "templates_redirty_pending"
     private const val PREF_LAST_SYNC_SUCCESS_AT = "lastSyncSuccessAt"
     private const val PREF_LEDGER_CONNECTION_PENDING = "ledgerConnectionPending"
     private const val PREF_LEDGER_CONNECTION_DECISION = "ledgerConnectionDecision"
@@ -677,6 +678,20 @@ object AppSettings {
     @JvmStatic
     fun setDebtsRedirtyPending(ctx: Context, pending: Boolean) {
         prefs(ctx).edit().putBoolean(PREF_DEBTS_REDIRTY_PENDING, pending).commit()
+    }
+
+    /**
+     * Повторно отправить все живые шаблоны операций и их шаги (openspec sync-operation-templates,
+     * design D9): поднимает шаг БД v96, по образцу [isDebtsRedirtyPending]. `is_active` и
+     * `last_date` перечит не трогает. Пишется синхронно (`commit`).
+     */
+    @JvmStatic
+    fun isTemplatesRedirtyPending(ctx: Context): Boolean =
+        prefs(ctx).getBoolean(PREF_TEMPLATES_REDIRTY_PENDING, false)
+
+    @JvmStatic
+    fun setTemplatesRedirtyPending(ctx: Context, pending: Boolean) {
+        prefs(ctx).edit().putBoolean(PREF_TEMPLATES_REDIRTY_PENDING, pending).commit()
     }
 
     /**

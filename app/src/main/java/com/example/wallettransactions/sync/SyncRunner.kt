@@ -173,6 +173,7 @@ object SyncRunner {
             @Throws(IOException::class, JSONException::class)
             override fun push(log: SyncLog) {
                 SyncEngine.redirtyDebtsIfPending(db, ctx, log)
+                SyncEngine.redirtyTemplatesIfPending(db, ctx, log)
                 // Свои иконки — до строк (openspec optional-icon-upload): принятая иконка
                 // уходит в счета своим uuid, отказ — счета уходят с заместителем.
                 if (AppSettings.shouldUploadOwnIcons(ctx) &&

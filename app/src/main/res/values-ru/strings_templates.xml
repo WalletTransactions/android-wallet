@@ -5,6 +5,7 @@
     <string name="template_list_empty">Шаблонов пока нет.</string>
     <string name="template_list_add">+ Добавить шаблон</string>
     <string name="template_manual">Вручную</string>
+    <string name="template_unavailable">Нет счёта</string>
     <string name="template_action_run">Запустить</string>
     <string name="template_action_edit">Изменить</string>
     <string name="template_delete_question">Удалить шаблон?</string>

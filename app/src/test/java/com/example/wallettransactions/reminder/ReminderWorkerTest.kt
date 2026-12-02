@@ -35,13 +35,16 @@ class ReminderWorkerTest {
         db.execSQL(
             "CREATE TABLE operation_template (_id INTEGER PRIMARY KEY, uuid TEXT, name TEXT, comment TEXT, " +
                 "total_amount REAL, frequency INTEGER, interval INTEGER DEFAULT 1, week_days INTEGER DEFAULT 0, " +
-                "start_date TEXT, end_date TEXT, is_active INTEGER DEFAULT 1, last_date TEXT)"
+                "start_date TEXT, end_date TEXT, is_active INTEGER DEFAULT 1, last_date TEXT, deleted_at INTEGER)"
         )
         db.execSQL(
             "CREATE TABLE operation_template_step (_id INTEGER PRIMARY KEY AUTOINCREMENT, uuid TEXT, " +
                 "template_id INTEGER, num INTEGER, acc_fr_id INTEGER, acc_to_id INTEGER, amount_mode INTEGER, " +
-                "amount_value REAL, comment TEXT DEFAULT '', commission_of_num INTEGER)"
+                "amount_value REAL, comment TEXT DEFAULT '', commission_of_num INTEGER, deleted_at INTEGER)"
         )
+        // loadAll отмечает шаблоны с удалённым счётом (sync-operation-templates) — читает account.
+        db.execSQL("CREATE TABLE account (_id INTEGER PRIMARY KEY, deleted_at INTEGER)")
+        db.execSQL("INSERT INTO account (_id) VALUES (1), (5), (7)")
         db.execSQL("CREATE TABLE account_operating (_id INTEGER PRIMARY KEY, currency_id INTEGER)")
         db.execSQL("CREATE TABLE currency (_id INTEGER PRIMARY KEY, precision INTEGER)")
     }

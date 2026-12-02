@@ -98,12 +98,17 @@ object WalletContract {
         const val COLUMN_IS_ACTIVE = "is_active"
         /** Дата последнего уже созданного повтора, "yyyy-MM-dd HH:mm"; NULL — ещё ни одного. */
         const val COLUMN_LAST_DATE = "last_date"
+        // v96 (sync-operation-templates): колонки синка. `is_active` и `last_date` на сервер не
+        // уходят и из загрузки не приходят — состояние устройства.
+        const val COLUMN_DIRTY = "dirty"
+        const val COLUMN_DELETED_AT = "deleted_at"
+        const val COLUMN_UPDATED_BY_DEVICE = "updated_by_device"
     }
 
     /**
      * v94 — шаг шаблона: одна проводка «откуда → куда» со своим режимом суммы.
-     * ON DELETE CASCADE на шаблон и на счета: физически удалённый счёт уносит шаг, а
-     * шаблон, оставшийся без шагов, удаляет триггер `operation_template_empty`.
+     * ON DELETE CASCADE на шаблон и на счета; физически удалённый счёт уносит шаблон целиком
+     * (триггер `operation_template_account_delete`).
      */
     object OperationTemplateStepEntry : BaseColumns {
         const val TABLE_NAME = "operation_template_step"
@@ -111,7 +116,7 @@ object WalletContract {
         const val _ID = BaseColumns._ID
         const val COLUMN_UUID = "uuid"
         const val COLUMN_TEMPLATE_ID = "template_id"
-        /** Порядок шага, с 1; UNIQUE(template_id, num). */
+        /** Порядок шага, с 1. С v96 не уникален: после слияния правок двух устройств номера могут совпасть. */
         const val COLUMN_NUM = "num"
         const val COLUMN_FROM = "acc_fr_id"
         const val COLUMN_TO = "acc_to_id"
@@ -122,6 +127,10 @@ object WalletContract {
         const val COLUMN_COMMENT = "comment"
         /** Номер основного шага, если этот — комиссия к нему; NULL — не комиссия. */
         const val COLUMN_COMMISSION_OF_NUM = "commission_of_num"
+        // v96: колонки синка, как у шаблона.
+        const val COLUMN_DIRTY = "dirty"
+        const val COLUMN_DELETED_AT = "deleted_at"
+        const val COLUMN_UPDATED_BY_DEVICE = "updated_by_device"
     }
 
     object AccountEntry : BaseColumns {

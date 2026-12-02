@@ -122,7 +122,7 @@ internal object SyncEngine {
     internal val TABLE_ORDER = arrayOf(
         "icon", "currency", "currency_pair", "currency_pair_rate", "currency_conversion",
         "account", "account_operating", "account_asset", "counterparty", "account_debt",
-        "operation", "operation_link",
+        "operation", "operation_link", "operation_template", "operation_template_step",
     )
 
     /**
@@ -619,6 +619,22 @@ internal object SyncEngine {
         }
     }
 
+    /**
+     * Однократная повторная отправка шаблонов после шага БД v96 (openspec sync-operation-templates,
+     * design D9): все живые шаблоны и шаги помечаются dirty, флаг снимается сразу. Колонки
+     * `is_active` и `last_date` не меняются.
+     */
+    @JvmStatic
+    internal fun redirtyTemplatesIfPending(db: SQLiteDatabase, ctx: Context, log: SyncLog) {
+        if (!AppSettings.isTemplatesRedirtyPending(ctx)) return
+        db.execSQL("UPDATE operation_template SET dirty = 1 WHERE deleted_at IS NULL AND dirty <> 1")
+        db.execSQL("UPDATE operation_template_step SET dirty = 1 WHERE deleted_at IS NULL AND dirty <> 1")
+        AppSettings.setTemplatesRedirtyPending(ctx, false)
+        if (hasRows(db, "SELECT 1 FROM operation_template WHERE deleted_at IS NULL LIMIT 1")) {
+            log.healed(Texts.get(R.string.sync_healed_templates_redirty))
+        }
+    }
+
     private fun hasRows(db: SQLiteDatabase, sql: String): Boolean {
         val c = db.rawQuery(sql, null)
         try {
@@ -706,6 +722,8 @@ internal object SyncEngine {
         displayType["counterparty"] = Texts.get(R.string.sync_type_counterparty)
         displayType["account_debt"] = Texts.get(R.string.sync_type_debt)
         displayType["operation"] = Texts.get(R.string.sync_type_operation)
+        // Шаги шаблона в журнал не пишутся — как account_operating/operation_link, они сопровождают шаблон.
+        displayType["operation_template"] = Texts.get(R.string.sync_type_template)
 
         val tables = portion.keys()
         while (tables.hasNext()) {
@@ -1015,6 +1033,54 @@ internal object SyncEngine {
                 row.put("link_uuid", uuidById(db, "operation", c.getLong(2)))
                 row.put("type", c.getInt(3))
                 row.put("deleted", !c.isNull(4))
+                row
+            }
+        )
+
+        putOrdered(
+            byTable, "operation_template", collect(
+                db,
+                // sync-operation-templates: ключи — OperationTemplatePushRow wallet-api. is_active и
+                // last_date — состояние устройства, в запрос не попадают. Необязательные колонки
+                // уходят всегда, null — «не задано»: иначе снятая сумма или расписание не доехали бы.
+                "SELECT uuid, name, comment, CAST(total_amount AS TEXT), frequency, interval, week_days," +
+                    " start_date, end_date, deleted_at FROM operation_template WHERE dirty=1"
+            ) { c ->
+                val row = JSONObject()
+                row.put("uuid", c.getString(0))
+                row.put("name", c.getString(1))
+                row.put("comment", c.getString(2))
+                row.put("total_amount", if (c.isNull(3)) JSONObject.NULL else c.getString(3))
+                row.put("frequency", if (c.isNull(4)) JSONObject.NULL else c.getInt(4))
+                row.put("interval", c.getInt(5))
+                row.put("week_days", c.getInt(6))
+                row.put("start_date", if (c.isNull(7)) JSONObject.NULL else c.getString(7))
+                row.put("end_date", if (c.isNull(8)) JSONObject.NULL else c.getString(8))
+                row.put("deleted", !c.isNull(9))
+                row
+            }
+        )
+
+        putOrdered(
+            byTable, "operation_template_step", collect(
+                db,
+                // OperationTemplateStepPushRow: счета и шаблон — по uuid. amount_value строкой
+                // (CAST в SELECT — как у operation.amount, иначе getString режет цифры).
+                "SELECT uuid, template_id, num, acc_fr_id, acc_to_id, amount_mode," +
+                    " CAST(amount_value AS TEXT), comment, commission_of_num, deleted_at" +
+                    " FROM operation_template_step WHERE dirty=1"
+            ) { c ->
+                val row = JSONObject()
+                row.put("uuid", c.getString(0))
+                row.put("template_uuid", uuidById(db, "operation_template", c.getLong(1)))
+                row.put("num", c.getInt(2))
+                row.put("acc_fr_uuid", uuidById(db, "account", c.getLong(3)))
+                row.put("acc_to_uuid", uuidById(db, "account", c.getLong(4)))
+                row.put("amount_mode", c.getInt(5))
+                row.put("amount_value", if (c.isNull(6)) JSONObject.NULL else c.getString(6))
+                row.put("comment", c.getString(7))
+                row.put("commission_of_num", if (c.isNull(8)) JSONObject.NULL else c.getInt(8))
+                row.put("deleted", !c.isNull(9))
                 row
             }
         )
@@ -1561,6 +1627,8 @@ internal object SyncEngine {
                     }
                 }
             }
+            // Одинаковые номера шагов после слияния правок двух устройств (sync-operation-templates, D8).
+            if ("operation_template_step" in appliedTables) renumberTemplateSteps(db)
             if (markSeen) markSeen(db, merged)
             db.setTransactionSuccessful()
         } finally {
@@ -1641,6 +1709,8 @@ internal object SyncEngine {
             "account_debt" -> applyAccountDebt(db, row, log)
             "operation" -> applyOperation(db, row, log)
             "operation_link" -> applyOperationLink(db, row)
+            "operation_template" -> applyOperationTemplate(db, row, log)
+            "operation_template_step" -> applyOperationTemplateStep(db, row)
             "icon" -> {
                 applyIcon(db, row, newIconBlobs, log, iconGuard.redirtyAdopted)
                 true
@@ -2237,6 +2307,191 @@ internal object SyncEngine {
         return true
     }
 
+    /**
+     * Шаблон операций (openspec sync-operation-templates, design D4–D5). Из строки берутся только
+     * синкаемые колонки; `is_active` и `last_date` — состояние устройства, загрузка их не пишет:
+     * новый шаблон приходит выключенным и без `last_date`, у существующего оба сохраняются.
+     * Исключение — D5: правка расписания с другого устройства у включённого здесь шаблона
+     * сдвигает `last_date` на последний повтор не позже текущего момента, чтобы перенос начала
+     * в прошлое не досоздал пачку операций без диалога «Пропущенные повторы».
+     */
+    @Throws(JSONException::class)
+    private fun applyOperationTemplate(db: SQLiteDatabase, row: JSONObject, log: SyncLog): Boolean {
+        val uuid = row.getString("uuid")
+        val local = localUuid(db, "operation_template", uuid)
+        val deleted = rowIsDeleted(row)
+
+        val frequency = if (row.isNull("frequency")) null else row.getInt("frequency")
+        val startDate = if (row.isNull("start_date")) null else isoTimestampToLocalDbFormat(row.getString("start_date"))
+        // Расписание «всё или ничего» (CHECK локальной схемы): без частоты или без начала его нет.
+        val hasSchedule = frequency != null && startDate != null
+        val endDate = if (!hasSchedule || row.isNull("end_date")) null else row.getString("end_date").take(10)
+
+        val cv = ContentValues()
+        cv.put("name", row.getString("name"))
+        cv.put("comment", row.optString("comment", ""))
+        cv.put("total_amount", if (row.isNull("total_amount")) null else row.getString("total_amount"))
+        if (hasSchedule) {
+            cv.put("frequency", frequency)
+            cv.put("start_date", startDate)
+            cv.put("end_date", endDate)
+        } else {
+            cv.putNull("frequency")
+            cv.putNull("start_date")
+            cv.putNull("end_date")
+            cv.putNull("last_date")
+        }
+        cv.put("interval", maxOf(1, row.optInt("interval", 1)))
+        cv.put("week_days", row.optInt("week_days", 0))
+        applySyncColumns(cv, row)
+
+        try {
+            if (local == null) {
+                cv.put("uuid", uuid)
+                cv.put("is_active", 0)
+                db.insertOrThrow("operation_template", null, cv)
+            } else {
+                adjustLastDateOnScheduleChange(db, local, hasSchedule, frequency, startDate, endDate, cv)
+                updateFromServer(db, "operation_template", cv, local)
+                if (deleted) softDeleteLocalSteps(db, local)
+            }
+            log.pull(Texts.get(R.string.sync_type_template), pullAction(deleted, local == null))
+        } catch (e: SQLiteException) {
+            Log.w(TAG, "upsert operation_template uuid=" + uuid + " не удался: " + e.message)
+        }
+        return true
+    }
+
+    /**
+     * D5. Сравнивает новое расписание со старым; у включённого шаблона при отличии кладёт в `cv`
+     * `last_date` = последний повтор не позже сейчас (или NULL, если повторов ещё не было). Шаблон,
+     * у которого расписания раньше не было, остаётся выключенным: «чужой» шаблон включает
+     * только пользователь.
+     */
+    private fun adjustLastDateOnScheduleChange(
+        db: SQLiteDatabase, localUuid: String, hasSchedule: Boolean, frequency: Int?,
+        startDate: String?, endDate: String?, cv: ContentValues
+    ) {
+        val c = db.rawQuery(
+            "SELECT frequency, interval, week_days, start_date, end_date, is_active FROM operation_template WHERE uuid=?",
+            arrayOf(localUuid)
+        )
+        try {
+            if (!c.moveToFirst()) return
+            val hadSchedule = !c.isNull(0)
+            if (!hadSchedule && hasSchedule) {
+                cv.put("is_active", 0) // расписание появилось на другом устройстве — здесь выключено
+                return
+            }
+            if (!hadSchedule || !hasSchedule) return
+            val isActive = c.getInt(5) != 0
+            val changed = c.getInt(0) != frequency ||
+                c.getInt(1) != cv.getAsInteger("interval") ||
+                c.getInt(2) != cv.getAsInteger("week_days") ||
+                c.getString(3) != startDate ||
+                (c.getString(4) ?: "") != (endDate ?: "")
+            if (!isActive || !changed) return
+            val s = com.example.wallettransactions.DataItems.Operations.TemplateSchedule()
+            s.frequency = com.example.wallettransactions.DataItems.Operations.TemplateSchedule.Frequency.fromValue(frequency!!)
+            s.interval = cv.getAsInteger("interval")
+            s.weekDays = cv.getAsInteger("week_days")
+            s.startDate = java.time.LocalDateTime.parse(startDate!!, com.example.wallettransactions.Data.OperationTemplatesDb.DATE_TIME)
+            s.endDate = endDate?.let { java.time.LocalDate.parse(it) }
+            val last = s.occurrencesBetween(null, java.time.LocalDateTime.now()).lastOrNull()
+            if (last != null) cv.put("last_date", last.format(com.example.wallettransactions.Data.OperationTemplatesDb.DATE_TIME)) else cv.putNull("last_date")
+        } finally {
+            c.close()
+        }
+    }
+
+    /** Шаги удалённого шаблона гасятся вместе с ним (сервер присылает их же удалёнными, это страховка). */
+    private fun softDeleteLocalSteps(db: SQLiteDatabase, templateUuid: String) {
+        val c = db.rawQuery(
+            "SELECT s.uuid FROM operation_template_step s JOIN operation_template t ON t._id = s.template_id" +
+                " WHERE t.uuid = ? AND s.deleted_at IS NULL", arrayOf(templateUuid)
+        )
+        val uuids = ArrayList<String>()
+        try {
+            while (c.moveToNext()) uuids.add(c.getString(0))
+        } finally {
+            c.close()
+        }
+        for (stepUuid in uuids) {
+            val cv = ContentValues()
+            cv.put("deleted_at", System.currentTimeMillis())
+            updateFromServer(db, "operation_template_step", cv, stepUuid)
+        }
+    }
+
+    /**
+     * Шаг шаблона. Шаблон или счёт ещё не пришли — строка откладывается и применяется, когда
+     * придёт родитель. Одинаковые `num` внутри шаблона допустимы: номера выравнивает
+     * [renumberTemplateSteps] после страницы.
+     */
+    @Throws(JSONException::class)
+    private fun applyOperationTemplateStep(db: SQLiteDatabase, row: JSONObject): Boolean {
+        val uuid = row.getString("uuid")
+        val templateId = findIdByUuid(db, "operation_template", row.getString("template_uuid"))
+        val accFr = findIdByUuid(db, "account", row.getString("acc_fr_uuid"))
+        val accTo = findIdByUuid(db, "account", row.getString("acc_to_uuid"))
+        if (templateId == null || accFr == null || accTo == null) {
+            Log.w(TAG, "operation_template_step $uuid: шаблон или счёт ещё не применён — строка отложена")
+            return false
+        }
+        val cv = ContentValues()
+        cv.put("template_id", templateId)
+        cv.put("num", row.getInt("num"))
+        cv.put("acc_fr_id", accFr)
+        cv.put("acc_to_id", accTo)
+        cv.put("amount_mode", row.getInt("amount_mode"))
+        cv.put("amount_value", if (row.isNull("amount_value")) null else row.getString("amount_value"))
+        cv.put("comment", row.optString("comment", ""))
+        if (row.isNull("commission_of_num")) cv.putNull("commission_of_num")
+        else cv.put("commission_of_num", row.getInt("commission_of_num"))
+        applySyncColumns(cv, row)
+        upsertByUuid(db, "operation_template_step", uuid, cv)
+        return true
+    }
+
+    /**
+     * D8. Два устройства могли независимо добавить шагам одного шаблона одинаковый `num`
+     * (сервер уникальность не держит). У каждого шаблона с повторами живые шаги нумеруются
+     * заново 1..N по `(num, порядку получения)`; `uuid` шагов не меняются, `commission_of_num`
+     * пересчитывается по новым номерам, исправленные строки уходят push'ем (dirty ставит триггер).
+     * Номер основного шага при неоднозначной ссылке берётся у первого из одинаковых.
+     */
+    @JvmStatic
+    internal fun renumberTemplateSteps(db: SQLiteDatabase) {
+        val templates = ArrayList<Long>()
+        db.rawQuery(
+            "SELECT template_id FROM operation_template_step WHERE deleted_at IS NULL" +
+                " GROUP BY template_id, num HAVING count(*) > 1", null
+        ).use { c -> while (c.moveToNext()) templates.add(c.getLong(0)) }
+        for (templateId in templates.distinct()) {
+            class Step(val id: Long, val num: Int, val commissionOf: Int?)
+            val steps = ArrayList<Step>()
+            db.rawQuery(
+                "SELECT _id, num, commission_of_num FROM operation_template_step" +
+                    " WHERE template_id = ? AND deleted_at IS NULL ORDER BY num, _id",
+                arrayOf(templateId.toString())
+            ).use { c ->
+                while (c.moveToNext()) steps.add(Step(c.getLong(0), c.getInt(1), if (c.isNull(2)) null else c.getInt(2)))
+            }
+            val newNumByOld = HashMap<Int, Int>()
+            steps.forEachIndexed { i, s -> newNumByOld.putIfAbsent(s.num, i + 1) }
+            steps.forEachIndexed { i, s ->
+                val newNum = i + 1
+                var newOf = s.commissionOf?.let { newNumByOld[it] }
+                if (newOf == newNum) newOf = null // ссылка на самого себя сервер отвергнет
+                if (newNum == s.num && newOf == s.commissionOf) return@forEachIndexed
+                val cv = ContentValues()
+                cv.put("num", newNum)
+                if (newOf != null) cv.put("commission_of_num", newOf) else cv.putNull("commission_of_num")
+                db.update("operation_template_step", cv, "_id = ?", arrayOf(s.id.toString()))
+            }
+        }
+    }
+
     // ── Общие мелочи ─────────────────────────────────────────────────────────
 
     // ── ЧИСТКА УДАЛЁННЫХ (openspec purge-synced-tombstones) ────────────────────
@@ -2247,6 +2502,7 @@ internal object SyncEngine {
      * освобождает свой удалённый счёт. Тот же состав, что [TABLE_ORDER].
      */
     internal val PURGE_ORDER: List<String> = listOf(
+        "operation_template_step", "operation_template",
         "operation_link", "operation", "account_asset", "account_debt", "account_operating", "account",
         "counterparty", "currency_conversion",
         "currency_pair_rate", "currency_pair", "currency", "icon"

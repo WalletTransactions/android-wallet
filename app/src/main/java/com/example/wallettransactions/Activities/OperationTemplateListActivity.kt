@@ -127,18 +127,14 @@ class OperationTemplateListActivity : AppCompatActivity() {
     }
 
     private fun showActions(t: OperationTemplate) {
+        // У недоступного шаблона нет пункта «Запустить».
+        val actions = ArrayList<Pair<String, () -> Unit>>()
+        if (!t.unavailable) actions.add(getString(R.string.template_action_run) to { openRun(t) })
+        actions.add(getString(R.string.template_action_edit) to { openEdit(t) })
+        actions.add(getString(R.string.action_delete) to { confirmDelete(t) })
         AlertDialog.Builder(this)
                 .setTitle(t.name)
-                .setItems(arrayOf(
-                        getString(R.string.template_action_run),
-                        getString(R.string.template_action_edit),
-                        getString(R.string.action_delete))) { _, which ->
-                    when (which) {
-                        0 -> openRun(t)
-                        1 -> openEdit(t)
-                        else -> confirmDelete(t)
-                    }
-                }
+                .setItems(actions.map { it.first }.toTypedArray()) { _, which -> actions[which].second() }
                 .show()
     }
 
@@ -213,6 +209,8 @@ class OperationTemplateListActivity : AppCompatActivity() {
                     second.append('\n').append(c.getString(R.string.recurring_list_off))
                 }
             }
+            // Счёт шага удалён (в том числе на другом устройстве): серая строка с пометкой.
+            if (t.unavailable) second.insert(0, c.getString(R.string.template_unavailable) + "\n")
             v.findViewById<TextView>(R.id.tplSchedule).text = second
 
             val amount = v.findViewById<TextView>(R.id.tplAmount)
@@ -243,8 +241,9 @@ class OperationTemplateListActivity : AppCompatActivity() {
             }
 
             val content = v.findViewById<View>(R.id.tplContent)
-            content.alpha = if (schedule != null && !schedule.isActive) 0.5f else 1f
-            content.setOnClickListener { openRun(t) }
+            content.alpha = if (t.unavailable || (schedule != null && !schedule.isActive)) 0.5f else 1f
+            // Недоступный шаблон не запускается: тап открывает форму, где можно заменить счёт.
+            content.setOnClickListener { if (t.unavailable) openEdit(t) else openRun(t) }
             content.setOnLongClickListener {
                 showActions(t)
                 true

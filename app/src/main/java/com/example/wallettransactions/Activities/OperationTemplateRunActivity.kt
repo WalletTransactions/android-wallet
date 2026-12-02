@@ -91,7 +91,8 @@ class OperationTemplateRunActivity : AppCompatActivity() {
 
         val db = Singleton.instance.getWritableDatabase(this)
         val loaded = OperationTemplatesDb.load(db, intent.getIntExtra(cTemplateId, 0))
-        if (loaded == null || loaded.mainStep() == null) {
+        // Недоступный шаблон (счёт удалён) не запускается — защита на случай входа не из списка.
+        if (loaded == null || loaded.mainStep() == null || loaded.unavailable) {
             finish()
             return
         }

@@ -196,7 +196,10 @@ class OperationTemplatesDbTest {
         OperationTemplatesDb.delete(db, t.id)
 
         assertEquals(0, OperationTemplatesDb.loadAll(db).size)
-        assertEquals("0", scalar("SELECT COUNT(*) FROM operation_template_step"))
+        assertEquals("0", scalar("SELECT COUNT(*) FROM operation_template_step WHERE deleted_at IS NULL"))
+        // Удаление мягкое (sync-operation-templates): строки ждут отправки на сервер.
+        assertEquals("2", scalar("SELECT COUNT(*) FROM operation_template_step WHERE deleted_at IS NOT NULL"))
+        assertEquals("1", scalar("SELECT deleted_at IS NOT NULL FROM operation_template"))
         assertEquals(1, countOperations(walletId, cashId))
     }
 
@@ -390,5 +393,185 @@ class OperationTemplatesDbTest {
 
         assertEquals(0, OperationTemplatesDb.generateDue(db, LocalDateTime.now()))
         assertEquals(true, OperationTemplatesDb.load(db, t.id)!!.schedule!!.isActive)
+    }
+
+    // ── Синк шаблонов (sync-operation-templates) ──────────────────────────────
+
+    private fun markSent() {
+        db.execSQL("UPDATE operation_template SET dirty = 0")
+        db.execSQL("UPDATE operation_template_step SET dirty = 0")
+    }
+
+    @Test
+    fun newTemplate_isDirty_andEditMarksItAgain() {
+        val t = cashWithdrawal()
+        OperationTemplatesDb.insert(db, t)
+        assertEquals("1", scalar("SELECT dirty FROM operation_template"))
+        markSent()
+
+        val edited = OperationTemplatesDb.load(db, t.id)!!
+        edited.name = "Другое имя"
+        OperationTemplatesDb.update(db, edited)
+
+        assertEquals("1", scalar("SELECT dirty FROM operation_template"))
+    }
+
+    @Test
+    fun removedStep_isSoftDeleted_andMarkedForSending() {
+        val t = cashWithdrawal()
+        OperationTemplatesDb.insert(db, t)
+        markSent()
+        val edited = OperationTemplatesDb.load(db, t.id)!!
+        edited.steps.removeAt(1)
+        OperationTemplatesDb.update(db, edited)
+
+        assertEquals(1, OperationTemplatesDb.load(db, t.id)!!.steps.size)
+        assertEquals("1", scalar("SELECT count(*) FROM operation_template_step WHERE deleted_at IS NOT NULL AND dirty = 1"))
+    }
+
+    @Test
+    fun deletedTemplate_notInList_andItsOperationsStay() {
+        val t = monthlyRent()
+        OperationTemplatesDb.insert(db, t)
+        OperationTemplatesDb.generateDue(db, LocalDateTime.of(2026, 1, 20, 12, 0))
+        markSent()
+
+        OperationTemplatesDb.delete(db, t.id)
+
+        assertEquals(0, OperationTemplatesDb.loadAll(db).size)
+        assertNull(OperationTemplatesDb.load(db, t.id))
+        assertEquals(1, countOperations())
+        assertEquals("1", scalar("SELECT dirty FROM operation_template"))
+        assertEquals("1", scalar("SELECT dirty FROM operation_template_step"))
+    }
+
+    @Test
+    fun scheduleToggleAndGenerator_doNotMarkTemplateDirty() {
+        val t = monthlyRent()
+        OperationTemplatesDb.insert(db, t)
+        markSent()
+
+        // last_date сдвигается генератором, is_active — переключателем: оба локальные.
+        OperationTemplatesDb.generateDue(db, LocalDateTime.of(2026, 3, 20, 12, 0))
+        val loaded = OperationTemplatesDb.load(db, t.id)!!
+        OperationTemplatesDb.setActive(db, loaded, false)
+
+        assertEquals("0", scalar("SELECT dirty FROM operation_template"))
+        assertEquals("0", scalar("SELECT is_active FROM operation_template"))
+        assertNotNull(OperationTemplatesDb.load(db, t.id)!!.schedule!!.lastDate)
+    }
+
+    @Test
+    fun scheduleToggle_keepsPendingDirty() {
+        val t = monthlyRent()
+        OperationTemplatesDb.insert(db, t) // dirty = 1
+        OperationTemplatesDb.setActive(db, OperationTemplatesDb.load(db, t.id)!!, false)
+        assertEquals("1", scalar("SELECT dirty FROM operation_template"))
+    }
+
+    @Test
+    fun generated_operationUuid_isDeterministic_andNotRegeneratedWhenItExists() {
+        val t = monthlyRent()
+        OperationTemplatesDb.insert(db, t)
+        val at = LocalDateTime.of(2026, 1, 5, 10, 0)
+        val expected = TemplateUuids.operation(t.uuid, at, t.steps[0].uuid)
+
+        assertEquals(1, OperationTemplatesDb.generateDue(db, LocalDateTime.of(2026, 1, 20, 12, 0)))
+        assertEquals(expected, scalar("SELECT uuid FROM operation"))
+
+        // Сброс last_date: тот же повтор снова «наступил», но операция с таким uuid уже есть.
+        db.execSQL("UPDATE operation_template SET last_date = NULL")
+        assertEquals(0, OperationTemplatesDb.generateDue(db, LocalDateTime.of(2026, 1, 20, 12, 0)))
+        assertEquals(1, countOperations())
+        assertEquals("2026-01-05 10:00", scalar("SELECT last_date FROM operation_template"))
+    }
+
+    @Test
+    fun repeatArrivedFromAnotherDevice_isSkipped_butLastDateMoves() {
+        val t = monthlyRent()
+        OperationTemplatesDb.insert(db, t)
+        val at = LocalDateTime.of(2026, 1, 5, 10, 0)
+        // Операция того же повтора уже пришла с другого устройства (суммы расходятся — не важно).
+        WalletDbCRUD.InsertOperationWithUuid(db, TemplateUuids.operation(t.uuid, at, t.steps[0].uuid),
+                "2026-01-05 10:00", walletId, categoryId, 777.0, "с другого")
+
+        assertEquals(0, OperationTemplatesDb.generateDue(db, LocalDateTime.of(2026, 1, 20, 12, 0)))
+
+        assertEquals(1, countOperations())
+        assertEquals(777.0, scalar("SELECT amount FROM operation")!!.toDouble(), 0.001)
+        assertEquals("2026-01-05 10:00", scalar("SELECT last_date FROM operation_template"))
+    }
+
+    @Test
+    fun deletedRepeat_doesNotComeBack() {
+        val t = monthlyRent()
+        OperationTemplatesDb.insert(db, t)
+        OperationTemplatesDb.generateDue(db, LocalDateTime.of(2026, 1, 20, 12, 0))
+        db.execSQL("UPDATE operation SET deleted_at = 1")
+        db.execSQL("UPDATE operation_template SET last_date = NULL")
+
+        assertEquals(0, OperationTemplatesDb.generateDue(db, LocalDateTime.of(2026, 1, 20, 12, 0)))
+
+        assertEquals("1", scalar("SELECT count(*) FROM operation"))
+        assertEquals("1", scalar("SELECT count(*) FROM operation WHERE deleted_at IS NOT NULL"))
+    }
+
+    @Test
+    fun commissionLink_hasDeterministicUuid() {
+        val t = cashWithdrawal()
+        t.schedule = monthlyRent().schedule
+        OperationTemplatesDb.insert(db, t)
+        val at = LocalDateTime.of(2026, 1, 5, 10, 0)
+
+        OperationTemplatesDb.generateDue(db, LocalDateTime.of(2026, 1, 20, 12, 0))
+
+        assertEquals(TemplateUuids.commissionLink(t.uuid, at, t.steps[1].uuid), scalar("SELECT uuid FROM operation_link"))
+    }
+
+    @Test
+    fun manualRun_keepsRandomUuids() {
+        val t = cashWithdrawal()
+        OperationTemplatesDb.insert(db, t)
+        val at = LocalDateTime.of(2026, 5, 1, 9, 0)
+        OperationTemplatesDb.apply(db, t, listOf(BigDecimal("1500.00"), BigDecimal("50.00")), at)
+        OperationTemplatesDb.apply(db, t, listOf(BigDecimal("1500.00"), BigDecimal("50.00")), at)
+        // Ручной запуск дважды в ту же минуту — две операции: это решение пользователя.
+        assertEquals(2, countOperations(walletId, cashId))
+    }
+
+    @Test
+    fun twoDevices_produceSameOperationUuid_andMergeToOne() {
+        val t = monthlyRent()
+        OperationTemplatesDb.insert(db, t)
+        OperationTemplatesDb.generateDue(db, LocalDateTime.of(2026, 1, 20, 12, 0))
+        val uuidA = scalar("SELECT uuid FROM operation")!!
+
+        // Устройство B: тот же шаблон (по uuid) и те же счета, расписание включено у него независимо.
+        db.execSQL("DELETE FROM operation")
+        db.execSQL("UPDATE operation_template SET last_date = NULL")
+        OperationTemplatesDb.generateDue(db, LocalDateTime.of(2026, 1, 20, 12, 0))
+        val uuidB = scalar("SELECT uuid FROM operation")!!
+        assertEquals(uuidA, uuidB)
+
+        // «Слияние»: вставка с пришедшим uuid поверх существующего не создаёт вторую строку.
+        assertEquals(WalletDbCRUD.UUID_TAKEN, WalletDbCRUD.InsertOperationWithUuid(db, uuidA,
+                "2026-01-05 10:00", walletId, categoryId, 500.0, "Аренда"))
+        assertEquals(1, countOperations())
+    }
+
+    @Test
+    fun unavailable_whenStepAccountIsSoftDeleted_andClearsAfterFix() {
+        val t = cashWithdrawal()
+        OperationTemplatesDb.insert(db, t)
+        assertEquals(false, OperationTemplatesDb.load(db, t.id)!!.unavailable)
+
+        db.execSQL("UPDATE account SET deleted_at = 1 WHERE _id = $cashId")
+        val grey = OperationTemplatesDb.load(db, t.id)!!
+        assertEquals(true, grey.unavailable)
+
+        // «Исправили счёт» — шаг сохранён с другим живым счётом.
+        grey.steps[0].accToId = categoryId
+        assertEquals(1, OperationTemplatesDb.update(db, grey))
+        assertEquals(false, OperationTemplatesDb.load(db, t.id)!!.unavailable)
     }
 }
