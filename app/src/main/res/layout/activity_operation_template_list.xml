@@ -53,11 +53,60 @@
         android:textColor="@color/colorTextPrimary"
         android:textColorHint="@color/colorTextHint"/>
 
+    <!-- Фильтры (list-screen-layout): тип шаблона и кошелёк. Кошелёк — своя строка, как чип
+         «Показывать архивные» в «Долгах»: на узком экране в один ряд не помещается. -->
+    <LinearLayout
+        android:id="@+id/templatesFilters"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/templatesSearch"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingLeft="18dp"
+            android:paddingRight="18dp"
+            android:paddingBottom="6dp">
+
+            <TextView
+                android:id="@+id/templatesChipAll"
+                style="@style/FilterChip"
+                android:text="@string/template_filter_all"/>
+
+            <TextView
+                android:id="@+id/templatesChipScheduled"
+                style="@style/FilterChip"
+                android:text="@string/template_filter_scheduled"/>
+
+            <TextView
+                android:id="@+id/templatesChipManual"
+                style="@style/FilterChip"
+                android:layout_marginEnd="0dp"
+                android:text="@string/template_filter_manual"/>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/templatesChipWallet"
+            style="@style/FilterChip"
+            android:layout_width="wrap_content"
+            android:layout_weight="0"
+            android:layout_marginStart="18dp"
+            android:layout_marginEnd="18dp"
+            android:layout_marginBottom="8dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:paddingLeft="16dp"
+            android:paddingRight="16dp"
+            android:text="@string/template_filter_wallet_all"/>
+    </LinearLayout>
+
     <TextView
         android:id="@+id/templatesEmpty"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_below="@id/templatesSearch"
+        android:layout_below="@id/templatesFilters"
         android:layout_marginTop="24dp"
         android:padding="16dp"
         android:gravity="center"
@@ -71,7 +120,7 @@
         android:id="@+id/listTemplates"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_below="@id/templatesSearch"
+        android:layout_below="@id/templatesFilters"
         android:layout_above="@id/bottomBar"
         android:paddingLeft="16dp"
         android:paddingRight="16dp"

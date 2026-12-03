@@ -18,8 +18,10 @@ import android.widget.TextView
 
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.ContextCompat
 
+import com.example.wallettransactions.Chips
 import com.example.wallettransactions.Data.OperationTemplatesDb
 import com.example.wallettransactions.DataItems.Accounts.AccountItem
 import com.example.wallettransactions.DataItems.Accounts.AccountOperatingItem
@@ -43,6 +45,7 @@ class OperationTemplateListActivity : AppCompatActivity() {
 
     companion object {
         private const val requestCodeEdit = 1
+        private const val WALLET_MENU_GROUP = 1
 
         private val DATE_UI = DateTimeFormatter.ofPattern("d MMM yyyy", Locale("ru"))
 
@@ -52,6 +55,21 @@ class OperationTemplateListActivity : AppCompatActivity() {
             val q = query.trim()
             return q.isEmpty() || t.name.contains(q, ignoreCase = true)
         }
+
+        /** Чип типа: все / с расписанием («периодичные») / без расписания («вручную»). */
+        internal enum class Kind { ALL, SCHEDULED, MANUAL }
+
+        @JvmStatic
+        internal fun matchesKind(t: OperationTemplate, kind: Kind): Boolean = when (kind) {
+            Kind.ALL -> true
+            Kind.SCHEDULED -> t.schedule != null
+            Kind.MANUAL -> t.schedule == null
+        }
+
+        /** Кошелёк участвует хотя бы в одном шаге шаблона; 0 — фильтр по кошельку выключен. */
+        @JvmStatic
+        internal fun matchesWallet(t: OperationTemplate, walletId: Int): Boolean =
+            walletId == 0 || t.steps.any { it.accFromId == walletId || it.accToId == walletId }
     }
 
     private val mAll = ArrayList<OperationTemplate>()
@@ -59,6 +77,12 @@ class OperationTemplateListActivity : AppCompatActivity() {
     private lateinit var mAdapter: TemplateAdapter
     private lateinit var mEmpty: TextView
     private lateinit var mSearch: EditText
+    private lateinit var mChipAll: TextView
+    private lateinit var mChipScheduled: TextView
+    private lateinit var mChipManual: TextView
+    private lateinit var mChipWallet: TextView
+    private var mKind = Kind.ALL
+    private var mWalletId = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,6 +100,57 @@ class OperationTemplateListActivity : AppCompatActivity() {
             override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
             override fun afterTextChanged(s: Editable?) = applyFilter()
         })
+
+        mChipAll = findViewById(R.id.templatesChipAll)
+        mChipScheduled = findViewById(R.id.templatesChipScheduled)
+        mChipManual = findViewById(R.id.templatesChipManual)
+        mChipWallet = findViewById(R.id.templatesChipWallet)
+        mChipAll.setOnClickListener { setKind(Kind.ALL) }
+        mChipScheduled.setOnClickListener { setKind(Kind.SCHEDULED) }
+        mChipManual.setOnClickListener { setKind(Kind.MANUAL) }
+        mChipWallet.setOnClickListener { pickWallet() }
+        paintChips()
+    }
+
+    private fun setKind(kind: Kind) {
+        mKind = kind
+        applyFilter()
+    }
+
+    private fun paintChips() {
+        Chips.paint(this, mChipAll, mKind == Kind.ALL)
+        Chips.paint(this, mChipScheduled, mKind == Kind.SCHEDULED)
+        Chips.paint(this, mChipManual, mKind == Kind.MANUAL)
+        Chips.paint(this, mChipWallet, mWalletId != 0)
+        val wallet = Singleton.instance.getAccounts(this).getAccountById(mWalletId)
+        mChipWallet.text = getString(R.string.template_filter_wallet_chip,
+                if (mWalletId != 0 && wallet != null) wallet.displayName
+                else getString(R.string.template_filter_wallet_all))
+    }
+
+    /**
+     * Выпадающее меню под чипом: «Все кошельки» и действующие кошельки по алфавиту, один выбор
+     * (радиогруппа). Длинный список (кошельков бывает и двадцать) меню прокручивает само.
+     */
+    private fun pickWallet() {
+        val wallets = Singleton.instance.getAccounts(this).filteredOperationAccounts
+                .filter { !it.isArchived || it.id == mWalletId }
+                .sortedBy { it.displayName.lowercase() }
+        val menu = PopupMenu(this, mChipWallet)
+        menu.menu.add(WALLET_MENU_GROUP, 0, 0, R.string.template_filter_wallet_all)
+        wallets.forEachIndexed { i, w -> menu.menu.add(WALLET_MENU_GROUP, w.id, i + 1, w.displayName) }
+        menu.menu.setGroupCheckable(WALLET_MENU_GROUP, true, true)
+        menu.menu.findItem(mWalletId)?.isChecked = true
+        menu.setOnMenuItemClickListener { item ->
+            setWalletFilter(item.itemId)
+            true
+        }
+        menu.show()
+    }
+
+    internal fun setWalletFilter(walletId: Int) {
+        mWalletId = walletId
+        applyFilter()
     }
 
     override fun onResume() {
@@ -111,7 +186,8 @@ class OperationTemplateListActivity : AppCompatActivity() {
     private fun applyFilter() {
         val query = mSearch.text.toString()
         mItems.clear()
-        mItems.addAll(mAll.filter { matches(it, query) })
+        mItems.addAll(mAll.filter { matches(it, query) && matchesKind(it, mKind) && matchesWallet(it, mWalletId) })
+        paintChips()
         mAdapter.notifyDataSetChanged()
         mEmpty.setText(if (mAll.isEmpty()) R.string.template_list_empty else R.string.search_nothing_found)
         mEmpty.visibility = if (mItems.isEmpty()) View.VISIBLE else View.GONE

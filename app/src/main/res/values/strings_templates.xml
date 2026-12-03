@@ -5,6 +5,11 @@
     <string name="template_list_empty">No templates yet.</string>
     <string name="template_list_add">+ Add template</string>
     <string name="template_manual">Manual</string>
+    <string name="template_filter_all">All</string>
+    <string name="template_filter_scheduled">Recurring</string>
+    <string name="template_filter_manual">Manual</string>
+    <string name="template_filter_wallet_all">All wallets</string>
+    <string name="template_filter_wallet_chip">%1$s ▾</string>
     <string name="template_unavailable">No account</string>
     <string name="template_action_run">Run</string>
     <string name="template_action_edit">Edit</string>
