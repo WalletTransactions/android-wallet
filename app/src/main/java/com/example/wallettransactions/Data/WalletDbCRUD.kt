@@ -185,14 +185,16 @@ object WalletDbCRUD {
      * явная роль связки (v77, `operation_link.type`), см. [OperationItem.LinkType].
      */
     @JvmStatic
-    fun LinkOperations(db: SQLiteDatabase, mainId: Long, linkId: Long, type: OperationItem.LinkType) {
+    @JvmOverloads
+    fun LinkOperations(db: SQLiteDatabase, mainId: Long, linkId: Long, type: OperationItem.LinkType,
+                       uuid: String = UUID.randomUUID().toString()) {
         if (mainId <= 0 || linkId <= 0 || mainId == linkId) return
 
         val cv = ContentValues()
         cv.put(WalletContract.OperationLinkEntry.COLUMN_MAIN_ID, mainId)
         cv.put(WalletContract.OperationLinkEntry.COLUMN_LINK_ID, linkId)
         cv.put(WalletContract.OperationLinkEntry.COLUMN_TYPE, type.value)
-        cv.put(WalletContract.OperationLinkEntry.COLUMN_UUID, UUID.randomUUID().toString())
+        cv.put(WalletContract.OperationLinkEntry.COLUMN_UUID, uuid)
         db.insertWithOnConflict(WalletContract.OperationLinkEntry.TABLE_NAME, null, cv,
                 SQLiteDatabase.CONFLICT_IGNORE)
     }

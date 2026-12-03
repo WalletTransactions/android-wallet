@@ -15,6 +15,7 @@ import android.widget.Toast
 
 import androidx.appcompat.app.AppCompatActivity
 
+import com.example.wallettransactions.AppLanguage
 import com.example.wallettransactions.CalendarPicker
 import com.example.wallettransactions.Data.OperationTemplatesDb
 import com.example.wallettransactions.DataItems.Accounts.AccountOperatingItem
@@ -29,7 +30,6 @@ import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 /**
  * «Запуск шаблона» (openspec operation-templates, design D3): общая сумма, дата и время,
@@ -44,7 +44,9 @@ class OperationTemplateRunActivity : AppCompatActivity() {
     companion object {
         const val cTemplateId = "OperationTemplateRunActivity.Id"
 
-        private val DATE_UI = DateTimeFormatter.ofPattern("d MMM yyyy", Locale("ru"))
+        // Свойство с геттером, не значение: язык приложения меняется на лету (AppLanguage).
+        private val DATE_UI: DateTimeFormatter
+            get() = DateTimeFormatter.ofPattern("d MMM yyyy", AppLanguage.effectiveLocale())
         private val TIME_UI = DateTimeFormatter.ofPattern("HH:mm")
 
         @JvmStatic
@@ -91,7 +93,8 @@ class OperationTemplateRunActivity : AppCompatActivity() {
 
         val db = Singleton.instance.getWritableDatabase(this)
         val loaded = OperationTemplatesDb.load(db, intent.getIntExtra(cTemplateId, 0))
-        if (loaded == null || loaded.mainStep() == null) {
+        // Недоступный шаблон (счёт удалён) не запускается — защита на случай входа не из списка.
+        if (loaded == null || loaded.mainStep() == null || loaded.unavailable) {
             finish()
             return
         }

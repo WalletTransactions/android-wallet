@@ -238,6 +238,10 @@ object LedgerConnection {
         try {
             db.execSQL("PRAGMA defer_foreign_keys = ON")
             db.delete("operation", "dirty <> 0", null)
+            // Неотправленные шаблоны (sync-operation-templates) — шаги раньше шаблонов и раньше
+            // счетов, на которые они ссылаются.
+            db.delete("operation_template_step", "dirty <> 0", null)
+            db.delete("operation_template", "dirty <> 0", null)
             // Неотправленные признаки активов (capital-assets) — раньше счетов: account_asset
             // ссылается на account, и удаление счёта упёрлось бы во внешний ключ.
             db.delete("account_asset", "dirty <> 0", null)

@@ -170,6 +170,39 @@ class OperationTemplateScreensTest {
     }
 
     @Test
+    fun kindAndWalletChips_filterList() {
+        cashWithdrawal() // ручной: card → cash
+        val rent = OperationTemplate()
+        rent.name = "Связь"
+        rent.totalAmount = BigDecimal("500")
+        rent.steps.add(step(1, usdWallet, category, TemplateStep.AmountMode.REST))
+        val s = TemplateSchedule()
+        s.frequency = TemplateSchedule.Frequency.MONTHLY
+        s.startDate = LocalDate.now().plusDays(1).atTime(12, 0)
+        rent.schedule = s
+        OperationTemplatesDb.insert(db, rent)
+
+        val a = open(OperationTemplateListActivity::class.java, Intent(context, OperationTemplateListActivity::class.java))
+        val list = a.findViewById<android.widget.ListView>(R.id.listTemplates)
+        fun names() = (0 until list.adapter.count).map { (list.adapter.getItem(it) as OperationTemplate).name }
+
+        a.findViewById<View>(R.id.templatesChipScheduled).performClick()
+        assertEquals(listOf("Связь"), names())
+        a.findViewById<View>(R.id.templatesChipManual).performClick()
+        assertEquals(listOf("Снятие наличных"), names())
+        a.findViewById<View>(R.id.templatesChipAll).performClick()
+        assertEquals(2, names().size)
+
+        // Кошелёк: «Тест-наличные» стоит только в «Куда» ручного шаблона.
+        a.setWalletFilter(cash)
+        assertEquals(listOf("Снятие наличных"), names())
+        assertEquals("Тест-наличные ▾", text(a, R.id.templatesChipWallet))
+        // Вместе с типом: у этого кошелька периодичных нет.
+        a.findViewById<View>(R.id.templatesChipScheduled).performClick()
+        assertEquals(0, names().size)
+    }
+
+    @Test
     fun longPress_menuOffersRunEditDelete_andRunOpensRunScreen() {
         cashWithdrawal()
         val a = open(OperationTemplateListActivity::class.java, Intent(context, OperationTemplateListActivity::class.java))

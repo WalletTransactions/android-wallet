@@ -8,8 +8,8 @@ import java.util.UUID
  * необязательное расписание. Пустое расписание — ручной шаблон; с расписанием — то,
  * что раньше называлось «повторяющейся операцией».
  *
- * Только локальная сущность: таблицы `operation_template` / `operation_template_step`
- * не синхронизируются, `uuid` заведён впрок под будущий синк (design D1).
+ * Шаблон общий для устройств леджера и синкается (openspec sync-operation-templates);
+ * состояние запуска расписания (`is_active`, `last_date`) остаётся на устройстве.
  */
 class OperationTemplate {
 
@@ -50,6 +50,15 @@ class OperationTemplate {
 
     @JvmField
     var schedule: TemplateSchedule? = null
+
+    /**
+     * Счёт хотя бы одного шага мягко удалён или отсутствует (спека «Шаблон с недоступным счётом»):
+     * шаблон показывается серым с пометкой «Нет счёта», не запускается и не генерирует повторы.
+     * Вычисляется при загрузке из БД ([com.example.wallettransactions.Data.OperationTemplatesDb.loadAll]),
+     * в базе не хранится.
+     */
+    @JvmField
+    var unavailable: Boolean = false
 
     val isScheduled: Boolean get() = schedule != null
 

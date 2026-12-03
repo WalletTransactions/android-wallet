@@ -285,6 +285,12 @@ class WalletDbHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME
             createDirtyTrigger(db, WalletContract.CounterpartyEntry.TABLE_NAME, WalletContract.CounterpartyEntry._ID)
             createDirtyTrigger(db, WalletContract.AccountDebtEntry.TABLE_NAME, WalletContract.AccountDebtEntry._ID)
         }
+        // Шаблоны — шаги v94/v96; колонки синка есть только в новом виде таблиц.
+        if (tableExists(db, WalletContract.OperationTemplateEntry.TABLE_NAME) &&
+                columnExists(db, WalletContract.OperationTemplateEntry.TABLE_NAME,
+                        WalletContract.OperationTemplateEntry.COLUMN_DIRTY)) {
+            createTemplateDirtyTriggers(db)
+        }
         createDirtyTrigger(db, WalletContract.CurrencyEntry.TABLE_NAME, WalletContract.CurrencyEntry._ID)
         createDirtyTrigger(db, WalletContract.CurrencyPairEntry.TABLE_NAME, WalletContract.CurrencyPairEntry._ID)
         createDirtyTrigger(db, WalletContract.IconEntry.TABLE_NAME, WalletContract.IconEntry._ID)
@@ -1223,6 +1229,10 @@ amount_tc DECIMAL(15,2), comment TEXT NOT NULL);
                 // уникальный индекс вместо PK, см. rebuildRateTableWithoutPk.
                 rebuildRateTableWithoutPk(db)
             }
+            if (oldVersion < 96) {
+                // v96 (openspec sync-operation-templates): шаблоны синкаются.
+                upgradeTemplatesToSyncV96(db)
+            }
             return
         }
         // Full recreate for pre-68 databases
@@ -1317,6 +1327,7 @@ amount_tc DECIMAL(15,2), comment TEXT NOT NULL);
                 t.COLUMN_END_DATE + " TEXT, \n" +
                 t.COLUMN_IS_ACTIVE + " INTEGER NOT NULL DEFAULT 1, \n" +
                 t.COLUMN_LAST_DATE + " TEXT, \n" +
+                TEMPLATE_SYNC_COLUMNS_DDL + ", \n" +
                 " CHECK ((" + t.COLUMN_FREQUENCY + " IS NULL AND " + t.COLUMN_START_DATE + " IS NULL AND " +
                 t.COLUMN_END_DATE + " IS NULL AND " + t.COLUMN_LAST_DATE + " IS NULL) OR (" +
                 t.COLUMN_FREQUENCY + " IS NOT NULL AND " + t.COLUMN_START_DATE + " IS NOT NULL)));")
@@ -1332,16 +1343,73 @@ amount_tc DECIMAL(15,2), comment TEXT NOT NULL);
                 s.COLUMN_AMOUNT_VALUE + " DECIMAL(15,4), \n" +
                 s.COLUMN_COMMENT + " TEXT NOT NULL DEFAULT '', \n" +
                 s.COLUMN_COMMISSION_OF_NUM + " INTEGER, \n" +
-                " UNIQUE (" + s.COLUMN_TEMPLATE_ID + ", " + s.COLUMN_NUM + "));")
-        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS " + t.TABLE_NAME + "_uuid ON " +
-                t.TABLE_NAME + " (" + t.COLUMN_UUID + ")")
-        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS " + s.TABLE_NAME + "_uuid ON " +
-                s.TABLE_NAME + " (" + s.COLUMN_UUID + ")")
+                TEMPLATE_SYNC_COLUMNS_DDL + ");")
+        createTemplateIndexes(db)
         db.execSQL("CREATE TRIGGER IF NOT EXISTS " + TRIGGER_TEMPLATE_ACCOUNT_DELETE +
                 " BEFORE DELETE ON " + WalletContract.AccountEntry.TABLE_NAME + " BEGIN " +
                 "DELETE FROM " + t.TABLE_NAME + " WHERE " + t._ID + " IN (SELECT " + s.COLUMN_TEMPLATE_ID +
                 " FROM " + s.TABLE_NAME + " WHERE " + s.COLUMN_FROM + " = OLD." + WalletContract.AccountEntry._ID +
                 " OR " + s.COLUMN_TO + " = OLD." + WalletContract.AccountEntry._ID + "); END")
+    }
+
+    /** Индексы шаблонов: `uuid` уникален, `(template_id, num)` — обычный (после слияния номера могут совпасть). */
+    private fun createTemplateIndexes(db: SQLiteDatabase) {
+        val t = WalletContract.OperationTemplateEntry
+        val s = WalletContract.OperationTemplateStepEntry
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS " + t.TABLE_NAME + "_uuid ON " +
+                t.TABLE_NAME + " (" + t.COLUMN_UUID + ")")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS " + s.TABLE_NAME + "_uuid ON " +
+                s.TABLE_NAME + " (" + s.COLUMN_UUID + ")")
+        db.execSQL("CREATE INDEX IF NOT EXISTS ix_" + s.TABLE_NAME + "_template_num ON " +
+                s.TABLE_NAME + " (" + s.COLUMN_TEMPLATE_ID + ", " + s.COLUMN_NUM + ")")
+    }
+
+    /**
+     * v96 (openspec sync-operation-templates, design D1): колонки синка `dirty`/`deleted_at`/
+     * `updated_by_device` у обеих таблиц, триггеры отметки `dirty`, а у шага вместо
+     * `UNIQUE(template_id, num)` — обычный индекс. SQLite не снимает UNIQUE через ALTER, поэтому
+     * таблица шага пересобирается (образец — [rebuildRateTableWithoutPk]). Все существующие
+     * шаблоны и шаги остаются `dirty = 1` и уходят на сервер первым синком. Идемпотентно: на
+     * свежей базе и после v94 из очень старой версии таблицы уже в новом виде.
+     */
+    private fun upgradeTemplatesToSyncV96(db: SQLiteDatabase) {
+        val t = WalletContract.OperationTemplateEntry
+        val s = WalletContract.OperationTemplateStepEntry
+        if (!columnExists(db, t.TABLE_NAME, t.COLUMN_DIRTY)) {
+            db.execSQL("ALTER TABLE " + t.TABLE_NAME + " ADD COLUMN dirty INTEGER NOT NULL DEFAULT 1")
+            db.execSQL("ALTER TABLE " + t.TABLE_NAME + " ADD COLUMN deleted_at INTEGER")
+            db.execSQL("ALTER TABLE " + t.TABLE_NAME + " ADD COLUMN updated_by_device TEXT")
+        }
+        if (!columnExists(db, s.TABLE_NAME, s.COLUMN_DIRTY)) {
+            val old = s.TABLE_NAME + "_pre_v96"
+            val columns = TextUtils.join(", ", arrayOf(s._ID, s.COLUMN_UUID, s.COLUMN_TEMPLATE_ID,
+                    s.COLUMN_NUM, s.COLUMN_FROM, s.COLUMN_TO, s.COLUMN_AMOUNT_MODE,
+                    s.COLUMN_AMOUNT_VALUE, s.COLUMN_COMMENT, s.COLUMN_COMMISSION_OF_NUM))
+            // RENAME переписывает и тела триггеров: триггер удаления счёта ссылался бы на старую
+            // таблицу, которую мы тут же удаляем. createOperationTemplateTables создаёт его заново.
+            db.execSQL("DROP TRIGGER IF EXISTS " + TRIGGER_TEMPLATE_ACCOUNT_DELETE)
+            db.execSQL("ALTER TABLE " + s.TABLE_NAME + " RENAME TO " + old)
+            // Индексы старой таблицы уезжают с ней под старым именем — освобождаем имя uuid-индекса.
+            db.execSQL("DROP INDEX IF EXISTS " + s.TABLE_NAME + "_uuid")
+            createOperationTemplateTables(db)
+            db.execSQL("INSERT INTO " + s.TABLE_NAME + " (" + columns + ") SELECT " + columns + " FROM " + old)
+            db.execSQL("DROP TABLE " + old)
+        }
+        createTemplateIndexes(db)
+        createTemplateDirtyTriggers(db)
+        // Прежняя версия не знала серверных таблиц шаблонов: курсор ledger мог уйти дальше их строк,
+        // а push не отправлял ничего. Перечит потока и повторная отправка — один раз (design D9).
+        if (mContext != null) {
+            com.example.wallettransactions.AppSettings.setLedgerRereadPending(mContext, true)
+            com.example.wallettransactions.AppSettings.setTemplatesRedirtyPending(mContext, true)
+        }
+    }
+
+    private fun createTemplateDirtyTriggers(db: SQLiteDatabase) {
+        createDirtyTrigger(db, WalletContract.OperationTemplateEntry.TABLE_NAME,
+                WalletContract.OperationTemplateEntry._ID)
+        createDirtyTrigger(db, WalletContract.OperationTemplateStepEntry.TABLE_NAME,
+                WalletContract.OperationTemplateStepEntry._ID)
     }
 
     /**
@@ -1423,7 +1491,12 @@ REFERENCES icons (_id));*/
         // Видны DbInit: он сверяет версию файла, не открывая базу через helper.
         const val DATABASE_NAME = "wallet.db"
 
-        const val DATABASE_VERSION = 95
+        const val DATABASE_VERSION = 96
+
+        /** v96: колонки синка шаблонов; `uuid` у них уже есть с v94 (без DEFAULT). */
+        private const val TEMPLATE_SYNC_COLUMNS_DDL = "dirty INTEGER NOT NULL DEFAULT 1, \n" +
+                "deleted_at INTEGER, \n" +
+                "updated_by_device TEXT"
 
         /** v94: физически удалённый счёт уносит ссылающиеся на него шаблоны целиком. */
         const val TRIGGER_TEMPLATE_ACCOUNT_DELETE = "operation_template_account_delete"

@@ -5,6 +5,12 @@
     <string name="template_list_empty">Шаблонов пока нет.</string>
     <string name="template_list_add">+ Добавить шаблон</string>
     <string name="template_manual">Вручную</string>
+    <string name="template_filter_all">Все</string>
+    <string name="template_filter_scheduled">Периодичные</string>
+    <string name="template_filter_manual">Вручную</string>
+    <string name="template_filter_wallet_all">Все кошельки</string>
+    <string name="template_filter_wallet_chip">%1$s ▾</string>
+    <string name="template_unavailable">Нет счёта</string>
     <string name="template_action_run">Запустить</string>
     <string name="template_action_edit">Изменить</string>
     <string name="template_delete_question">Удалить шаблон?</string>
