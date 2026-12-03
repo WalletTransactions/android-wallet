@@ -22,6 +22,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
+import com.example.wallettransactions.AppLanguage
 import com.example.wallettransactions.CalendarPicker
 import com.example.wallettransactions.Data.OperationTemplatesDb
 import com.example.wallettransactions.DataItems.Accounts.AccountItem
@@ -41,7 +42,6 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.EnumMap
-import java.util.Locale
 
 /**
  * Форма шаблона операций — новый, правка ([cTemplateId]) или заготовка из окна операции
@@ -78,7 +78,9 @@ class OperationTemplateActivity : AppCompatActivity() {
 
         private val INTERVALS = intArrayOf(1, 2, 3, 4)
 
-        private val DATE_UI = DateTimeFormatter.ofPattern("d MMM yyyy", Locale("ru"))
+        // Свойство с геттером, не значение: язык приложения меняется на лету (AppLanguage).
+        private val DATE_UI: DateTimeFormatter
+            get() = DateTimeFormatter.ofPattern("d MMM yyyy", AppLanguage.effectiveLocale())
         private val TIME_UI = DateTimeFormatter.ofPattern("HH:mm")
 
         @JvmStatic

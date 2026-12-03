@@ -21,6 +21,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.ContextCompat
 
+import com.example.wallettransactions.AppLanguage
 import com.example.wallettransactions.Chips
 import com.example.wallettransactions.Data.OperationTemplatesDb
 import com.example.wallettransactions.DataItems.Accounts.AccountItem
@@ -47,7 +48,9 @@ class OperationTemplateListActivity : AppCompatActivity() {
         private const val requestCodeEdit = 1
         private const val WALLET_MENU_GROUP = 1
 
-        private val DATE_UI = DateTimeFormatter.ofPattern("d MMM yyyy", Locale("ru"))
+        // Свойство с геттером, не значение: язык приложения меняется на лету (AppLanguage).
+        private val DATE_UI: DateTimeFormatter
+            get() = DateTimeFormatter.ofPattern("d MMM yyyy", AppLanguage.effectiveLocale())
 
         /** Поиск по названию как по тексту, без учёта регистра (спека «Список шаблонов»). */
         @JvmStatic
