@@ -5,6 +5,8 @@ import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.app.AppCompatActivity
+import com.example.wallettransactions.DataItems.Operations.OperationDraft
+import com.example.wallettransactions.DateUtils
 import com.example.wallettransactions.R
 
 /**
@@ -61,6 +63,41 @@ class TransactionActivity : AppCompatActivity(), TransactionFormHost {
          * же строку. У перевода uuid получает главная проводка (списание с источника).
          */
         const val cOpUuid = "TransactionActivity.OpUuid"
+
+        /**
+         * Дубль операции из ленты (openspec operation-long-press-menu, спека operation-entry
+         * «Дубль операции»): сумма получателя разновалютного перевода — как введённая вручную,
+         * курс её не переписывает. Только для новой операции; без них окно ведёт себя как прежде.
+         */
+        const val cAmountTo = "TransactionActivity.AmountTo"
+        /** Комиссия дубля: `_id` категории, сумма и сторона списания (true — с получателя). */
+        const val cCommissionAccount = "TransactionActivity.CommissionAccountId"
+        const val cCommissionAmount = "TransactionActivity.CommissionAmount"
+        const val cCommissionFromDest = "TransactionActivity.CommissionFromDest"
+
+        /**
+         * Окно «Новая операция», заполненное целиком из [draft] — вид, счета, сумма, комментарий,
+         * дата и время исходной операции, сумма получателя и комиссия. Идентификатор и uuid у
+         * дубля новые: [cOpUuid] не передаётся, окно — не правка.
+         */
+        @JvmStatic
+        fun buildDuplicateIntent(ctx: android.content.Context, draft: OperationDraft): Intent {
+            val intent = Intent(ctx, TransactionActivity::class.java)
+            intent.putExtra(cDate, DateUtils.DateToStr(draft.date))
+            intent.putExtra(cComment, draft.comment)
+            intent.putExtra(cAmount, draft.amount)
+            intent.putExtra(cFrom, draft.from.id)
+            intent.putExtra(cTo, draft.to.id)
+            intent.putExtra(cIsEdit, false)
+            intent.putExtra(cKind, draft.kind.extra)
+            draft.amountTo?.let { intent.putExtra(cAmountTo, it) }
+            draft.commission?.let {
+                intent.putExtra(cCommissionAccount, it.account.id)
+                intent.putExtra(cCommissionAmount, it.amount)
+                intent.putExtra(cCommissionFromDest, it.fromDest)
+            }
+            return intent
+        }
 
         /**
          * Снимок состояния формы ([TransactionForm.saveSnapshot]) — для переезда из правой панели

@@ -11,6 +11,10 @@
     <string name="operation_delete_commission">Удалить комиссию</string>
     <string name="operation_delete_whole">Удалить всю операцию</string>
 
+    <string name="operation_menu_edit">Изменить</string>
+    <string name="operation_menu_duplicate">Дублировать</string>
+    <string name="operation_menu_add_template">Добавить в шаблон</string>
+
     <string name="operation_slot_income_category">Статья дохода</string>
     <string name="operation_slot_expense_category">Статья расхода</string>
     <string name="operation_slot_wallet">Кошелёк</string>

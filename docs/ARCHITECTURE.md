@@ -298,6 +298,19 @@ openspec `tablet-layout`, спека `large-screen-layout`. Планшет в а
   хук) открывают форму в панели; открытая операция обведена (`TransactionArrayAdapter.selectedTranId`,
   `bg_card_row_selected`); сохранить/удалить/«назад» очищают панель до подсказки и перечитывают ленту.
   `MainActivity` объявлен с `adjustResize` — иначе набор комментария в панели не поднимает окно.
+- **Меню операции в ленте (openspec `operation-long-press-menu`).** Долгое нажатие на строку
+  «Операций» открывает `OperationMenu` — «Изменить» / «Дублировать» / «Добавить в шаблон» /
+  «Удалить»; у займа (подпись или долговой кошелёк у любой стороны, включая вторую ногу) только
+  «Изменить» и «Удалить». Лента хранит `OperationItem` с подвешенными `LinkedLeg` и
+  `LinkedCommission`, поэтому меню ничего не читает из базы: `OperationDraft.fromItem` разбирает его
+  на поля окна (вид — по ноге или по счетам, «Куда» — кошелёк ноги, сумма получателя, комиссия и
+  сторона её списания). Тот же разбор используют окно правки (`TransactionForm.loadLinkedParts`),
+  дубль (`TransactionActivity.buildDuplicateIntent`: обычные extras новой операции плюс
+  `cAmountTo`, `cCommission*`; дата и время — исходные, `cOpUuid` нет) и шаблон
+  (`OperationTemplateActivity.buildPrefillIntent(ctx, draft)`; общая сумма — `templateTotal`, как у
+  кнопки «Сохранить как шаблон»). Подтверждение и мягкое удаление — в `OperationDeletion`, общем с
+  окном правки: после него лента обновляет только эту строку (`updateSingleTransaction`), а при
+  открытой в панели той же операции панель закрывается.
 - **Форма окном (запасной вариант).** Для формы не из ленты «Операций» `TransactionActivity` объявлена
   с темой `AppTheme.TransactionForm`: на телефоне и в портрете она равна `AppTheme.NoActionBar`, в
   `values-sw480dp-land` — `windowIsFloating` с затемнением. Ширину floating-окно само не знает — её ставит

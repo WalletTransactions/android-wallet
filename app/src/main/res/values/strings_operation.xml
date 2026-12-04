@@ -11,6 +11,10 @@
     <string name="operation_delete_commission">Delete the fee</string>
     <string name="operation_delete_whole">Delete the whole operation</string>
 
+    <string name="operation_menu_edit">Edit</string>
+    <string name="operation_menu_duplicate">Duplicate</string>
+    <string name="operation_menu_add_template">Add to template</string>
+
     <string name="operation_slot_income_category">Income category</string>
     <string name="operation_slot_expense_category">Expense category</string>
     <string name="operation_slot_wallet">Wallet</string>

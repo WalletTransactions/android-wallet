@@ -24,6 +24,7 @@ import com.example.wallettransactions.DataItems.Accounts.AccountList
 import com.example.wallettransactions.DataItems.CurrencyConversion.CurrencyList
 import com.example.wallettransactions.DataItems.CurrencyConversion.CurrencyPairList
 import com.example.wallettransactions.DataItems.Operations.ListChanged
+import com.example.wallettransactions.DataItems.Operations.OperationDraft
 import com.example.wallettransactions.DataItems.Operations.OperationItem
 import com.example.wallettransactions.DataItems.Operations.OperationList
 import com.example.wallettransactions.DataItems.IconList
@@ -82,32 +83,62 @@ class MainActivity : BaseTabActivity(), ListChanged {
         transactions.onListChanged.add(this)
 
         listView.setOnItemClickListener { parent, _, position, _ ->
-            try {
-                val item = parent.getItemAtPosition(position) as OperationItem
-
-                val intent = Intent(this@MainActivity, TransactionActivity::class.java)
-
-                intent.putExtra(TransactionActivity.cTranId, item.IdTran)
-                intent.putExtra(TransactionActivity.cDate, DateUtils.DateToStr(item.Date))
-                intent.putExtra(TransactionActivity.cFrom, item.AccFrom.id)
-                intent.putExtra(TransactionActivity.cTo, item.AccTo.id)
-                intent.putExtra(TransactionActivity.cComment, item.Comment)
-                intent.putExtra(TransactionActivity.cAmount, item.Amount)
-                intent.putExtra(TransactionActivity.cIsEdit, true)
-
-                // Планшет в альбоме: правка открывается в правой панели, лента остаётся на месте.
-                if (twoPane) {
-                    showFormInPane(intent.extras)
-                    return@setOnItemClickListener
-                }
-
-                @Suppress("DEPRECATION")
-                startActivityForResult(intent, requestCodeTransactionEdit)
-            } catch (e: Exception) {
-                Toast.makeText(this@MainActivity, "Error during the creating operation" + e.message, Toast.LENGTH_SHORT).show()
-            }
+            openOperationForEdit(parent.getItemAtPosition(position) as OperationItem)
         }
 
+        // Долгое нажатие — меню операции (openspec operation-long-press-menu). Шапка группы —
+        // часть строки первой операции, отдельной строки у неё нет.
+        listView.setOnItemLongClickListener { parent, _, position, _ ->
+            val item = parent.getItemAtPosition(position) as? OperationItem
+                ?: return@setOnItemLongClickListener false
+            OperationMenu.show(this, item) { action -> onOperationMenuAction(action, item) }
+            true
+        }
+
+    }
+
+    /** Окно «Изменение операции» — по тапу на строку и по пункту «Изменить» меню. */
+    private fun openOperationForEdit(item: OperationItem) {
+        try {
+            val intent = Intent(this@MainActivity, TransactionActivity::class.java)
+
+            intent.putExtra(TransactionActivity.cTranId, item.IdTran)
+            intent.putExtra(TransactionActivity.cDate, DateUtils.DateToStr(item.Date))
+            intent.putExtra(TransactionActivity.cFrom, item.AccFrom.id)
+            intent.putExtra(TransactionActivity.cTo, item.AccTo.id)
+            intent.putExtra(TransactionActivity.cComment, item.Comment)
+            intent.putExtra(TransactionActivity.cAmount, item.Amount)
+            intent.putExtra(TransactionActivity.cIsEdit, true)
+
+            // Планшет в альбоме: правка открывается в правой панели, лента остаётся на месте.
+            if (twoPane) {
+                showFormInPane(intent.extras)
+                return
+            }
+
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, requestCodeTransactionEdit)
+        } catch (e: Exception) {
+            Toast.makeText(this@MainActivity, "Error during the creating operation" + e.message, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun onOperationMenuAction(action: OperationMenu.Action, item: OperationItem) {
+        when (action) {
+            OperationMenu.Action.EDIT -> openOperationForEdit(item)
+            // Окно «Новая операция» со всеми полями исходной; на планшете — в правой панели.
+            OperationMenu.Action.DUPLICATE ->
+                launchOperationForm(TransactionActivity.buildDuplicateIntent(this, OperationDraft.fromItem(item)))
+            OperationMenu.Action.ADD_TO_TEMPLATE ->
+                startActivity(OperationTemplateActivity.buildPrefillIntent(this, OperationDraft.fromItem(item)))
+            OperationMenu.Action.DELETE ->
+                OperationDeletion.confirmAndDelete(this, OperationDeletion.Parts.of(item)) { deleted ->
+                    // В правой панели открыта эта же операция — закрыть, иначе форма правит удалённое.
+                    if (deleted == OperationDeletion.Result.WHOLE && twoPane
+                            && TranAdapter.selectedTranId == item.IdTran) closeFormPane()
+                    updateSingleTransaction(item.IdTran)
+                }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

@@ -40,6 +40,7 @@ import com.example.wallettransactions.DataItems.Accounts.AccountItem
 import com.example.wallettransactions.DataItems.Accounts.AccountOperatingItem
 import com.example.wallettransactions.DataItems.CurrencyConversion.Currency
 import com.example.wallettransactions.DataItems.IconList
+import com.example.wallettransactions.DataItems.Operations.OperationDraft
 import com.example.wallettransactions.DataItems.Operations.OperationItem
 import com.example.wallettransactions.PeriodFilterState
 import com.example.wallettransactions.R
@@ -58,6 +59,10 @@ import com.example.wallettransactions.Activities.TransactionActivity.Companion.c
 import com.example.wallettransactions.Activities.TransactionActivity.Companion.cTo
 import com.example.wallettransactions.Activities.TransactionActivity.Companion.cIsEdit
 import com.example.wallettransactions.Activities.TransactionActivity.Companion.cKind
+import com.example.wallettransactions.Activities.TransactionActivity.Companion.cAmountTo
+import com.example.wallettransactions.Activities.TransactionActivity.Companion.cCommissionAccount
+import com.example.wallettransactions.Activities.TransactionActivity.Companion.cCommissionAmount
+import com.example.wallettransactions.Activities.TransactionActivity.Companion.cCommissionFromDest
 import com.example.wallettransactions.Activities.TransactionActivity.Companion.cSavedOperationId
 import com.example.wallettransactions.Activities.TransactionActivity.Companion.cHint
 import com.example.wallettransactions.Activities.TransactionActivity.Companion.cPriorityWalletIds
@@ -422,7 +427,7 @@ class TransactionForm(private val host: Activity, private val callbacks: Transac
         mComment.setText(intent.getStringExtra(cComment))
 
         // Экран получает одну проводку, а операция может состоять из нескольких.
-        if (mIsEdit) loadLinkedParts()
+        if (mIsEdit) loadLinkedParts() else applyDuplicateParts()
 
         val mDateTime = DateUtils.StrToDate(intent.getStringExtra(cDate)!!)
 
@@ -559,7 +564,7 @@ class TransactionForm(private val host: Activity, private val callbacks: Transac
         val precision = mCurrencyPrecision
         val commission = if (mKind == Kind.transfer && mCommissionEnabled)
             parseAmount(mEditCommissionAmount.text.toString()) else 0.0
-        val total = if (amount > 0) formatAmount(amount + maxOf(0.0, commission), precision) else null
+        val total = OperationDraft.templateTotal(amount, commission)?.let { formatAmount(it, precision) }
         val kind = when (mKind) {
             Kind.income -> "income"
             Kind.transfer -> "transfer"
@@ -587,90 +592,17 @@ class TransactionForm(private val host: Activity, private val callbacks: Transac
     }
 
     /**
-     * Кнопка видна только при правке (mIsEdit) — см. onCreate. Одиночную операцию
-     * подтверждаем как раньше; операцию с ногой и/или комиссией — через
-     * [showDeleteGroupDialog].
+     * Кнопка видна только при правке (mIsEdit) — см. onCreate. Подтверждение и запись — в
+     * [OperationDeletion], общем с меню ленты: одиночная операция — «Удалить операцию?»,
+     * операция с комиссией — выбор «комиссию / всю».
      */
     fun btnDeleteClick(view: View) {
-        if (mLegId <= 0 && mCommissionId <= 0) {
-            AlertDialog.Builder(this)
-                    .setTitle(R.string.action_delete)
-                    .setMessage(R.string.operation_delete_question)
-                    .setPositiveButton(R.string.action_delete) { _, _ -> deleteOperation(intArrayOf(mTranId)) }
-                    .setNegativeButton(R.string.action_cancel, null)
-                    .show()
-            return
+        OperationDeletion.confirmAndDelete(this, OperationDeletion.Parts(mTranId, mLegId, mCommissionId)) {
+            onOperationDeleted()
         }
-        showDeleteGroupDialog()
     }
 
-    /**
-     * Операция состоит из нескольких проводок ([mLegId]/[mCommissionId]) —
-     * но произвольный выбор, какие из них удалить, не имеет смысла: mTranId/mLegId — это
-     * два конца одного и того же перевода (дебет/кредит), удалить один и оставить другой
-     * нельзя. Осмысленных вариантов ровно два: снять только комиссию (перевод остаётся
-     * слинкован сам с собой) или удалить операцию целиком — этот выбор и даём.
-     *
-     * Если ноги нет (mLegId <= 0, обычная операция с комиссией), «целиком» — это
-     * mTranId+mCommissionId, комиссию всё ещё можно снять отдельно. Если комиссии нет
-     * (валютный перевод без неё) — делить вообще не на что, сразу спрашиваем про всё,
-     * как для одиночной операции.
-     */
-    private fun showDeleteGroupDialog() {
-        val group = if (mLegId > 0)
-            intArrayOf(mTranId, mLegId, mCommissionId)
-        else
-            intArrayOf(mTranId, mCommissionId)
-        val all = group.filter { id -> id > 0 }.toIntArray()
-
-        if (mCommissionId <= 0) {
-            AlertDialog.Builder(this)
-                    .setTitle(R.string.action_delete)
-                    .setMessage(R.string.operation_delete_question)
-                    .setPositiveButton(R.string.action_delete) { _, _ -> deleteOperation(all) }
-                    .setNegativeButton(R.string.action_cancel, null)
-                    .show()
-            return
-        }
-
-        val items = arrayOf(
-                getString(R.string.operation_delete_commission),
-                getString(R.string.operation_delete_whole)
-        )
-        AlertDialog.Builder(this)
-                .setTitle(R.string.operation_delete_title)
-                .setItems(items) { _, which ->
-                    when (which) {
-                        0 -> deleteOperation(intArrayOf(mCommissionId))
-                        1 -> deleteOperation(all)
-                    }
-                }
-                .setNegativeButton(R.string.action_cancel, null)
-                .show()
-    }
-
-    /**
-     * Удаляет перечисленные проводки — либо только комиссию, либо всю группу целиком
-     * (см. [showDeleteGroupDialog] — других вариантов оттуда не приходит).
-     *
-     * Удаление мягкое ([WalletDbCRUD.DeleteOperation]): строки `operation_link`
-     * не трогаем, они переживают soft-delete операции, само удаление доедет до сервера
-     * и других устройств следующим синком.
-     */
-    private fun deleteOperation(ids: IntArray) {
-        val db = mDbHelper.writableDatabase
-        db.beginTransaction()
-        try {
-            val debtsBefore = DebtAutoArchive.begin(db)
-            for (id in ids) WalletDbCRUD.DeleteOperation(db, id)
-            debtsBefore.finish(db) // удаление могло обнулить заём (спека debts «Авто-архив»)
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
-        }
-
-        // Удаление меняет цифры на всех вкладках, а не только на той, что запустила форму.
-        PeriodFilterState.get(this).markDataChanged()
+    private fun onOperationDeleted() {
         val resultIntent = Intent()
         resultIntent.putExtra(cTranId, mTranId)
         setResult(RESULT_OK, resultIntent)
@@ -686,57 +618,76 @@ class TransactionForm(private val host: Activity, private val callbacks: Transac
      * операции ставим переводом уже по факту наличия ноги, а не по `deriveKind`.
      */
     private fun loadLinkedParts() {
-        val db = mDbHelper.readableDatabase
-        val currencyEq = PeriodFilterState.get(this).getCurrencyEq(this)
-
         if (mAccTo == null) return
 
-        val linkTypes: Map<Int, OperationItem.LinkType> = WalletDbCRUD.GetLinkedOperations(db, mTranId)
-        val children = LinkedHashMap<Int, OperationItem>()
-        for (childId in linkTypes.keys) {
-            val child = WalletDbLoader.LoadSingleOperation(db, childId,
-                    Singleton.instance.getAccounts(this), currencyEq)
-            if (child != null) children[childId] = child
-        }
-        if (children.isEmpty()) return
+        val db = mDbHelper.readableDatabase
+        val currencyEq = PeriodFilterState.get(this).getCurrencyEq(this)
+        val accounts = Singleton.instance.getAccounts(this)
 
-        // Ногу разбираем первой: она подменяет получателя, а сторону списания комиссии
-        // сверяем уже с настоящим кошельком, а не с категорией-мостом.
-        //
-        // Нога опознаётся по явному operation_link.type (v77, AccountItem... то есть
-        // OperationItem.LinkType) — раньше это был вывод по system_kind счёта-источника
-        // (а до него — по случайному совпадению id с уже загруженным mAccTo), теперь
-        // факт хранится в самой строке связи, а не вычисляется на каждой загрузке.
-        for (e in children.entries) {
-            val child = e.value
-            if (linkTypes[e.key] != OperationItem.LinkType.LEG) continue
+        val item = WalletDbLoader.LoadSingleOperation(db, mTranId, accounts, currencyEq) ?: return
+        WalletDbLoader.AttachLinksTo(db, item, accounts, currencyEq)
+        val leg = item.LinkedLeg
+        val commission = item.LinkedCommission
+        if (leg == null && commission == null) return
 
-            mLegId = e.key
-            mAccTo = child.AccTo
+        // Разбор — общий с «Дублировать» и «Добавить в шаблон» (OperationDraft): нога подменяет
+        // получателя, а сторону списания комиссии сверяем уже с настоящим кошельком, а не с
+        // категорией-мостом. Нога опознаётся по явному operation_link.type (v77).
+        val draft = OperationDraft.fromItem(item)
+
+        if (leg != null) {
+            mLegId = leg.IdTran
+            mAccTo = draft.to
             mKind  = Kind.transfer
-
-            val wallet = asWallet(mAccTo)
-            setAmountToProgrammatically(formatAmount(child.Amount,
-                    if (wallet != null) wallet.currency!!.precision else 2))
-            // Сумма уже согласована пользователем — курс её не переписывает.
-            mAmountToUserEdited = true
-            break
+            bindAmountTo(draft.amountTo!!)
         }
 
-        for (e in children.entries) {
-            if (e.key == mLegId) continue
-
-            val child = e.value
-            mCommissionId      = e.key
-            mCommission.bindAccount(child.AccTo)
-            mCommission.setEnabled(true)
-            mEditCommissionAmount.setText(formatAmount(child.Amount,
-                    if (child.currency != null) child.currency!!.precision else 2))
-
-            // Комиссию списывали с той стороны перевода, с которой ушла её проводка.
-            mCommission.setFromDest(child.AccFrom.id == mAccTo!!.id)
-            break
+        if (commission != null) {
+            mCommissionId = commission.IdTran
+            bindCommission(draft.commission!!)
         }
+    }
+
+    /**
+     * Дубль операции из ленты (спека operation-entry «Дубль операции»): сумма получателя и
+     * комиссия приходят в extras и ложатся в окно так же, как при открытии на правку, но без
+     * идентификаторов ноги и комиссии — сохранение заведёт их заново. Без этих extras (кнопка
+     * «+», напоминание, черновик ИИ) ничего не меняется.
+     */
+    private fun applyDuplicateParts() {
+        if (mKind != Kind.transfer) return
+        val amountTo = intent.getDoubleExtra(cAmountTo, -1.0)
+        if (amountTo > 0 && mAccTo != null) bindAmountTo(amountTo)
+
+        val commissionAcc = accountById(intent.getIntExtra(cCommissionAccount, 0))
+        if (commissionAcc != null) {
+            bindCommission(OperationDraft.Commission(commissionAcc,
+                    intent.getDoubleExtra(cCommissionAmount, 0.0),
+                    intent.getBooleanExtra(cCommissionFromDest, false)))
+        }
+    }
+
+    /**
+     * Сумма получателя разновалютного перевода — как введённая вручную: курс её не переписывает
+     * (ни при правке, ни в дубле — там сумма уже была согласована пользователем).
+     */
+    private fun bindAmountTo(amountTo: Double) {
+        val wallet = asWallet(mAccTo)
+        setAmountToProgrammatically(formatAmount(amountTo,
+                if (wallet != null) wallet.currency!!.precision else 2))
+        mAmountToUserEdited = true
+    }
+
+    /** Включает блок комиссии и заполняет его из [commission]. */
+    private fun bindCommission(commission: OperationDraft.Commission) {
+        mCommission.bindAccount(commission.account)
+        mCommission.setEnabled(true)
+        // Точность — валюты кошелька, с которого списана комиссия; блок узнает её сам только при
+        // перерисовке, а набор суммы идёт раньше.
+        val payer = asWallet(if (commission.fromDest) mAccTo else mAccFrom)
+        mEditCommissionAmount.setText(formatAmount(commission.amount,
+                payer?.currency?.precision ?: 2))
+        mCommission.setFromDest(commission.fromDest)
     }
 
     // ── Тип операции ──────────────────────────────────────────────────────────
