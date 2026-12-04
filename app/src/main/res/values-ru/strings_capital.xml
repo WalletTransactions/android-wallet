@@ -18,8 +18,6 @@
     <string name="revaluation_title">Переоценка</string>
     <string name="revaluation_date">ДАТА</string>
     <string name="revaluation_new_value">НОВАЯ ОЦЕНКА</string>
-    <string name="revaluation_cancel">Отмена</string>
-    <string name="revaluation_save">Сохранить</string>
     <string name="revaluation_current">Сейчас: %1$s</string>
     <string name="revaluation_current_delta">Сейчас: %1$s · Разница: %2$s</string>
     <string name="revaluation_enter_value">Введите оценку</string>

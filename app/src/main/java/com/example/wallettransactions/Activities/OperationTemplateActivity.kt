@@ -27,6 +27,7 @@ import com.example.wallettransactions.CalendarPicker
 import com.example.wallettransactions.Data.OperationTemplatesDb
 import com.example.wallettransactions.DataItems.Accounts.AccountItem
 import com.example.wallettransactions.DataItems.Accounts.AccountOperatingItem
+import com.example.wallettransactions.DataItems.Operations.OperationDraft
 import com.example.wallettransactions.DataItems.Operations.OperationTemplate
 import com.example.wallettransactions.DataItems.Operations.TemplateLayout
 import com.example.wallettransactions.DataItems.Operations.TemplateSchedule
@@ -110,6 +111,27 @@ class OperationTemplateActivity : AppCompatActivity() {
             intent.putExtra(cPrefillCommissionAmount, commissionAmount)
             intent.putExtra(cPrefillCommissionFromDest, commissionFromDest)
             return intent
+        }
+
+        /**
+         * «Добавить в шаблон» из ленты (openspec operation-long-press-menu): те же поля, что у
+         * «Сохранить как шаблон» окна операции, но из разобранной операции. Общая сумма — сумма
+         * плюс комиссия, комиссия — «Фикс»; суммы записаны с точностью валюты своего кошелька.
+         */
+        @JvmStatic
+        fun buildPrefillIntent(ctx: Context, draft: OperationDraft): Intent {
+            val source = (if (draft.kind == OperationDraft.Kind.income) draft.to else draft.from)
+                    as? AccountOperatingItem
+            val total = draft.templateTotal()?.let {
+                AmountExpression.format(it, source?.currency?.precision ?: 2)
+            }
+            val commission = draft.commission
+            val payer = (if (commission?.fromDest == true) draft.to else draft.from) as? AccountOperatingItem
+            val commissionAmount = commission?.takeIf { it.amount > 0 }?.let {
+                AmountExpression.format(it.amount, payer?.currency?.precision ?: 2)
+            }
+            return buildPrefillIntent(ctx, draft.kind.extra, draft.from.id, draft.to.id, draft.comment,
+                    total, commission?.account?.id ?: 0, commissionAmount, commission?.fromDest ?: false)
         }
 
         private fun parse(text: String): BigDecimal? = OperationTemplateRunActivity.parse(text)

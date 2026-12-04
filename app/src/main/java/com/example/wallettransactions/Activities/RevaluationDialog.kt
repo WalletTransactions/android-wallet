@@ -45,25 +45,34 @@ class RevaluationDialog(private val context: Context,
     companion object {
         private val DISPLAY_FORMAT = SimpleDateFormat("dd.MM.yyyy", Locale.getDefault())
 
-        private fun parse(text: String): Double? {
-            val s = text.trim().replace(',', '.').replace(" ", "")
-            if (s.isEmpty() || s == "-") return null
-            return try {
-                java.lang.Double.parseDouble(s)
-            } catch (e: NumberFormatException) {
-                null
-            }
-        }
+        /** Значение поля оценки: выражение считает [AmountExpression]; пустое поле — `null`. */
+        private fun parse(text: String): Double? =
+                if (text.isBlank()) null else AmountExpression.parse(text)
     }
 
     private val pickedDate: Calendar = Calendar.getInstance()
     private var dialog: AlertDialog? = null
 
+    /** Поле оценки — цель калькулятора (openspec keypad-input-revaluation, спека numeric-input). */
+    private lateinit var edtValue: EditText
+    private lateinit var targets: KeypadTargets
+
     fun show() {
-        val view = LayoutInflater.from(context).inflate(R.layout.dialog_revaluation, null)
+        // Клавиши view_keypad.xml зовут onKeypadKey / SaveClick у контекста раскладки.
+        val host = KeypadHostContext(context, { targets.onKey(it) }, { save() })
+        val view = LayoutInflater.from(context).cloneInContext(host).inflate(R.layout.dialog_revaluation, null)
         val edtDate = view.findViewById<EditText>(R.id.inputDate)
-        val edtValue = view.findViewById<EditText>(R.id.inputValue)
+        edtValue = view.findViewById(R.id.inputValue)
         val tvDelta = view.findViewById<TextView>(R.id.textCurrentDelta)
+
+        targets = KeypadTargets({ precision() })
+        targets.bind(edtValue)
+        AmountExpression.applyDecimalFilter(edtValue, precision())
+        targets.select(edtValue)
+        view.findViewById<android.view.View>(R.id.keypadDel).setOnLongClickListener {
+            targets.clearTarget()
+            true
+        }
 
         drawDate(edtDate)
         val refresh = Runnable { tvDelta.text = deltaLine(edtValue.text.toString()) }
@@ -77,15 +86,23 @@ class RevaluationDialog(private val context: Context,
         edtValue.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
             override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
-            override fun afterTextChanged(s: Editable?) { refresh.run() }
+            override fun afterTextChanged(s: Editable?) {
+                edtValue.error = null
+                refresh.run()
+            }
         })
         refresh.run()
 
         val dlg = AlertDialog.Builder(context).setView(view).create()
         dialog = dlg
-        view.findViewById<android.view.View>(R.id.btnCancel).setOnClickListener { dlg.dismiss() }
-        view.findViewById<android.view.View>(R.id.btnSave).setOnClickListener { save(edtValue) }
         dlg.show()
+        // Нижний лист: прижат к низу, на всю ширину, подложка окна не торчит вокруг скруглений.
+        dlg.window?.apply {
+            setGravity(android.view.Gravity.BOTTOM)
+            setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
+            setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT))
+        }
     }
 
     private fun drawDate(field: EditText) {
@@ -119,18 +136,28 @@ class RevaluationDialog(private val context: Context,
         return context.getString(R.string.revaluation_current_delta, money(current), sign + money(Math.abs(delta)))
     }
 
-    private fun save(edtValue: EditText) {
+    /**
+     * Ошибка у поля оценки: значок у поля (подсказка у нефокусируемого поля не раскрывается) и
+     * тост, чтобы текст ошибки было видно.
+     */
+    private fun fieldError(message: String) {
+        edtValue.error = message
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun save() {
+        // Не commitAll(): результат «-5.00» parse() читает как мусор и даёт 0 — минус пропал бы.
         val value = parse(edtValue.text.toString())
         if (value == null) {
-            edtValue.error = context.getString(R.string.revaluation_enter_value)
+            fieldError(context.getString(R.string.revaluation_enter_value))
             return
         }
         if (value < 0) {
-            edtValue.error = context.getString(R.string.revaluation_negative)
+            fieldError(context.getString(R.string.revaluation_negative))
             return
         }
         if (BigDecimal.valueOf(value).stripTrailingZeros().scale() > precision()) {
-            edtValue.error = context.getString(R.string.revaluation_too_precise, precision())
+            fieldError(context.getString(R.string.revaluation_too_precise, precision()))
             return
         }
         val result = WalletDbCRUD.WriteRevaluation(db(), asset.id, dayStr(),
@@ -141,7 +168,7 @@ class RevaluationDialog(private val context: Context,
                 return
             }
             WalletDbCRUD.RevaluationResult.negative -> {
-                edtValue.error = context.getString(R.string.revaluation_negative)
+                fieldError(context.getString(R.string.revaluation_negative))
                 return
             }
             WalletDbCRUD.RevaluationResult.failed -> {
