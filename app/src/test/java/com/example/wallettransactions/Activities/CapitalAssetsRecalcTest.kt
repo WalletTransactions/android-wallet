@@ -188,7 +188,7 @@ class CapitalAssetsRecalcTest {
         ).show()
         val dialog = ShadowDialog.getLatestDialog()
         dialog.findViewById<EditText>(R.id.inputValue).setText("5000000")
-        dialog.findViewById<View>(R.id.btnSave).performClick()
+        dialog.findViewById<View>(R.id.buttonSave).performClick() // «Сохранить» — клавиша калькулятора
         idle()
 
         assertTrue("переоценка пересчитывает табы", PeriodFilterState.get(context).getRevision() > before)

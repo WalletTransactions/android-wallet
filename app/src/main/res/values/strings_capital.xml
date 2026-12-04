@@ -18,8 +18,6 @@
     <string name="revaluation_title">Revaluation</string>
     <string name="revaluation_date">DATE</string>
     <string name="revaluation_new_value">NEW VALUE</string>
-    <string name="revaluation_cancel">Cancel</string>
-    <string name="revaluation_save">Save</string>
     <string name="revaluation_current">Now: %1$s</string>
     <string name="revaluation_current_delta">Now: %1$s · Difference: %2$s</string>
     <string name="revaluation_enter_value">Enter a value</string>

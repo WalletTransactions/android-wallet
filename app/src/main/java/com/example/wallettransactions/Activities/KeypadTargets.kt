@@ -1,5 +1,7 @@
 package com.example.wallettransactions.Activities
 
+import android.content.Context
+import android.content.ContextWrapper
 import android.view.View
 import android.widget.EditText
 
@@ -59,4 +61,22 @@ class KeypadTargets(
     fun commitAll() {
         for (f in fields) AmountExpression.commit(f, precisionOf(f))
     }
+}
+
+/**
+ * Контекст, с которым раздувают раскладку с калькулятором вне окна-хозяина (диалог «Переоценка»,
+ * openspec keypad-input-revaluation): клавиши `view_keypad.xml` заданы как
+ * `android:onClick="onKeypadKey"` и `"SaveClick"`, а View ищет эти методы у контекста раскладки.
+ * Класс публичный — View вызывает метод рефлексией, и для закрытого класса вызов не пройдёт.
+ * Использование: `LayoutInflater.from(ctx).cloneInContext(KeypadHostContext(ctx, …))`.
+ */
+class KeypadHostContext(
+    base: Context,
+    private val onKey: (View) -> Unit,
+    private val onSave: (View) -> Unit
+) : ContextWrapper(base) {
+
+    fun onKeypadKey(view: View) = onKey(view)
+
+    fun SaveClick(view: View) = onSave(view)
 }
