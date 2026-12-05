@@ -2,6 +2,7 @@ package com.example.wallettransactions.Activities
 
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -90,7 +91,7 @@ class AccountActivity : BaseTabActivity() {
         val columns = resources.getInteger(R.integer.wallet_columns)
         val lines = WalletGrid.pack(walletRows, columns) { it.isHeader() }
         listWallets.adapter = WalletBalanceAdapter(
-            this, lines, columns, currencyEq, accounts, ::openWalletOperations
+            this, lines, columns, currencyEq, accounts, ::openWalletOperations, ::onWalletLongClick
         )
         // Сводка и чипы лежат в AppBarLayout и уезжают вверх вместе со списком. Пустой список
         // прокрутить нельзя — свёрнутую шапку (с датами периода) было бы не вернуть.
@@ -109,6 +110,51 @@ class AccountActivity : BaseTabActivity() {
             if (row.isHeader()) return@setOnItemClickListener
             openWalletOperations(row)
         }
+        listWallets.setOnItemLongClickListener { _, _, position, _ -> onWalletLongClick(lines[position].first()) }
+    }
+
+    /** Долгое нажатие по кошельку — «Корректировка остатка» (balance-adjustment). */
+    private fun onWalletLongClick(row: WalletRow): Boolean {
+        if (row.isHeader()) return false
+        if (!BalanceAdjustDialog.Menu.isOffered(true, row.isAsset, row.isDebt, row.archived)) return false
+        val wallet = Singleton.instance.getAccounts(this).getAccountById(row.accountId)
+            as? AccountOperatingItem ?: return false
+        BalanceAdjustDialog.Menu.show(this) { showAdjustDialog(wallet) }
+        return true
+    }
+
+    private var adjustDialog: BalanceAdjustDialog? = null
+
+    private fun showAdjustDialog(wallet: AccountOperatingItem) {
+        val dialog = BalanceAdjustDialog(this, wallet, object : BalanceAdjustDialog.Listener {
+            override fun onPickCategory(currentId: Int, kind: Int) {
+                startActivityForResult(
+                    BalanceAdjustDialog.pickCategoryIntent(this@AccountActivity, currentId, kind),
+                    REQUEST_ADJUST_CATEGORY)
+            }
+
+            override fun onSaved() {
+                Toast.makeText(this@AccountActivity, R.string.balance_adjust_saved, Toast.LENGTH_SHORT).show()
+                reloadSharedAndTabData()
+            }
+        })
+        adjustDialog = dialog
+        dialog.show()
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode == REQUEST_ADJUST_CATEGORY) {
+            if (resultCode == RESULT_OK && data != null) {
+                val id = data.getIntExtra(AccountPickerActivity.cAccountId, 0)
+                adjustDialog?.setCategory(Singleton.instance.getAccounts(this).getAccountById(id))
+            }
+            return
+        }
+        super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    private companion object {
+        const val REQUEST_ADJUST_CATEGORY = 310
     }
 
     /** Тап по кошельку: фильтр на него и переход на «Операции» — одинаково в списке и в сетке. */
@@ -306,7 +352,8 @@ class AccountActivity : BaseTabActivity() {
         private val columns: Int,
         private val mCurrencyEq: Currency,
         private val mAccounts: AccountList,
-        private val onWalletClick: (WalletRow) -> Unit
+        private val onWalletClick: (WalletRow) -> Unit,
+        private val onWalletLongClick: (WalletRow) -> Boolean
     ) : ArrayAdapter<List<WalletRow>>(ctx, R.layout.wallet_balance_item_layout, lines) {
 
         private val grid = columns > 1
@@ -358,10 +405,12 @@ class AccountActivity : BaseTabActivity() {
                     bindWallet(cell, row)
                     cell.isClickable = true
                     cell.setOnClickListener { onWalletClick(row) }
+                    cell.setOnLongClickListener { onWalletLongClick(row) }
                 } else {
                     cell.visibility = View.INVISIBLE
                     cell.isClickable = false
                     cell.setOnClickListener(null)
+                    cell.setOnLongClickListener(null)
                 }
             }
             return container

@@ -67,4 +67,18 @@
     <string name="category_kind_expense">Expense</string>
     <string name="category_kind_income">Income</string>
     <string name="category_kind_both">Both</string>
+    <!-- Wallet balance adjustment (openspec balance-adjustment). -->
+    <string name="wallet_menu_adjust_balance">Adjust balance</string>
+    <string name="balance_adjust_title">Adjust balance</string>
+    <string name="balance_adjust_date">DATE</string>
+    <string name="balance_adjust_new_value">ACTUAL BALANCE</string>
+    <string name="balance_adjust_category">CATEGORY FOR THE DIFFERENCE</string>
+    <string name="balance_adjust_category_hint">Choose a category</string>
+    <string name="balance_adjust_picker_title">Category for the difference</string>
+    <string name="balance_adjust_enter_value">Enter the balance</string>
+    <string name="balance_adjust_too_precise">No more than %1$d digits after the point</string>
+    <string name="balance_adjust_comment">Balance adjustment: %1$s</string>
+    <string name="balance_adjust_unchanged">The balance has not changed</string>
+    <string name="balance_adjust_failed">Could not save the adjustment</string>
+    <string name="balance_adjust_saved">Adjustment saved</string>
 </resources>
