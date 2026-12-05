@@ -775,6 +775,24 @@ object AppSettings {
         prefs(ctx).edit().putString(PREF_AI_LAST_WALLET_UUID, uuid).apply()
     }
 
+    // ── Категории по умолчанию (openspec commission-default-category) ─────────────
+
+    /**
+     * Нормализованный uuid категории (строчные, без дефисов), выбранной в «Настройках» для
+     * роли [role], или `null`, если выбора нет. uuid, а не `_id`: `_id` локален и меняется
+     * при пересборке справочника. Разрешает uuid в категорию [com.example.wallettransactions.Data.DefaultCategories].
+     */
+    @JvmStatic
+    fun getDefaultCategoryUuid(ctx: Context, role: DefaultCategoryRole): String? =
+        prefs(ctx).getString(role.prefKey, null)
+
+    @JvmStatic
+    fun setDefaultCategoryUuid(ctx: Context, role: DefaultCategoryRole, uuid: String?) {
+        val edit = prefs(ctx).edit()
+        if (uuid == null) edit.remove(role.prefKey) else edit.putString(role.prefKey, uuid)
+        edit.apply()
+    }
+
     // ── Тема оформления ────────────────────────────────────────────────────────
     //
     // Сама палитра живёт в ресурсах: values/colors.xml против values-night/colors.xml.

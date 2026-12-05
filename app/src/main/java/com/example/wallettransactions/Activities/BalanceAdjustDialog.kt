@@ -13,12 +13,14 @@ import androidx.annotation.StringRes
 
 import com.example.wallettransactions.AdapterUtils
 import com.example.wallettransactions.CalendarPicker
+import com.example.wallettransactions.Data.DefaultCategories
 import com.example.wallettransactions.Data.WalletDbCRUD
 import com.example.wallettransactions.Data.WalletDbLoader
 import com.example.wallettransactions.DataItems.Accounts.AccountItem
 import com.example.wallettransactions.DataItems.Accounts.AccountOperatingItem
 import com.example.wallettransactions.DataItems.Accounts.CategoryKindFilter
 import com.example.wallettransactions.DateUtils
+import com.example.wallettransactions.DefaultCategoryRole
 import com.example.wallettransactions.PeriodFilterState
 import com.example.wallettransactions.R
 import com.example.wallettransactions.Singleton
@@ -91,6 +93,33 @@ class BalanceAdjustDialog(private val context: Context,
             return pick
         }
 
+        /** Роль настройки по знаку Δ: плюс, минус или `null` (Δ = 0 или остаток не введён). */
+        @JvmStatic
+        fun roleForDelta(delta: Double?): DefaultCategoryRole? =
+            if (delta == null || delta == 0.0) null
+            else if (delta > 0) DefaultCategoryRole.ADJUST_PLUS
+            else DefaultCategoryRole.ADJUST_MINUS
+
+        /**
+         * Категория разницы после очередного пересчёта Δ (openspec commission-default-category).
+         * Выбранная вручную остаётся, пока подходит новому виду, иначе очищается и настройкой
+         * не заменяется. Пустая или подставленная настройкой — берёт категорию по умолчанию для
+         * знака Δ ([defaultFor]) или очищается, если её нет, Δ = 0 или остаток не введён.
+         *
+         * @return пара «категория, подставлена ли настройкой»
+         */
+        @JvmStatic
+        fun nextCategory(current: AccountItem?, fromDefault: Boolean, delta: Double?,
+                         defaultFor: (DefaultCategoryRole) -> AccountItem?): Pair<AccountItem?, Boolean> {
+            if (current != null && !fromDefault) {
+                val kind = CategoryKindFilter.operationKindFromExtra(kindForDelta(delta ?: 0.0))
+                return if (CategoryKindFilter.isVisible(current.categoryKind, kind, false)) Pair(current, false)
+                else Pair(null, false)
+            }
+            val wanted = roleForDelta(delta)?.let(defaultFor)
+            return Pair(wanted, wanted != null)
+        }
+
         /** Вид категории по знаку Δ: >0 доход (1), <0 расход (0), 0 — без фильтра (-1). */
         @JvmStatic
         fun kindForDelta(delta: Double): Int =
@@ -105,6 +134,9 @@ class BalanceAdjustDialog(private val context: Context,
     private lateinit var edtCategory: EditText
     private lateinit var targets: KeypadTargets
     private var category: AccountItem? = null
+
+    /** Категория подставлена настройкой, а не выбрана пользователем. */
+    private var categoryFromDefault = false
 
     fun show() {
         val host = KeypadHostContext(context, { targets.onKey(it) }, { save() })
@@ -126,7 +158,7 @@ class BalanceAdjustDialog(private val context: Context,
         drawDate(edtDate)
         val refresh = Runnable {
             tvDelta.text = deltaLine(edtValue.text.toString())
-            dropMismatchedCategory()
+            syncCategory()
         }
         edtDate.setOnClickListener {
             CalendarPicker.show(context, pickedDate) { year, month, day ->
@@ -163,6 +195,7 @@ class BalanceAdjustDialog(private val context: Context,
     fun setCategory(picked: AccountItem?) {
         if (picked == null || !::edtCategory.isInitialized) return
         category = picked
+        categoryFromDefault = false
         edtCategory.setText(picked.displayName)
         edtCategory.error = null
     }
@@ -192,13 +225,21 @@ class BalanceAdjustDialog(private val context: Context,
         return WalletDbCRUD.BalanceDelta(currentBalance(), value, precision())
     }
 
-    /** Знак Δ сменился, и выбранная категория не подходит новому виду — поле очищается. */
-    private fun dropMismatchedCategory() {
-        val picked = category ?: return
-        val kind = CategoryKindFilter.operationKindFromExtra(kindForDelta(currentDelta() ?: 0.0))
-        if (!CategoryKindFilter.isVisible(picked.categoryKind, kind, false)) {
-            category = null
-            edtCategory.setText("")
+    /**
+     * Знак Δ мог смениться: ручной выбор остаётся, пока подходит новому виду, иначе поле
+     * очищается; пустое поле или подставленное настройкой берёт категорию по умолчанию для
+     * нового знака ([nextCategory]).
+     */
+    private fun syncCategory() {
+        val (next, fromDefault) = nextCategory(category, categoryFromDefault, currentDelta()) {
+            DefaultCategories.resolve(context, it)
+        }
+        categoryFromDefault = fromDefault
+        if (next === category) return
+        category = next
+        if (next == null) edtCategory.setText("") else {
+            edtCategory.setText(next.displayName)
+            edtCategory.error = null
         }
     }
 

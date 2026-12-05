@@ -19,8 +19,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.example.wallettransactions.AdapterUtils
 import com.example.wallettransactions.AppSettings
+import com.example.wallettransactions.DefaultCategoryRole
 import com.example.wallettransactions.Data.AccountNames
 import com.example.wallettransactions.Data.DebtDirection
+import com.example.wallettransactions.Data.DefaultCategories
 import com.example.wallettransactions.Data.WalletDbLoader
 import com.example.wallettransactions.DataItems.Accounts.AccountItem
 import com.example.wallettransactions.DataItems.Accounts.AccountOperatingItem
@@ -101,6 +103,9 @@ class AccountPickerActivity : AppCompatActivity() {
     private lateinit var mFiltersButton: TextView
     private var mCurrentAccountId = 0
 
+    /** Выбор категории по умолчанию для настройки: фильтр по роли и чип «Не подставлять». */
+    private var mDefaultRole: DefaultCategoryRole? = null
+
     /** Только кошелёк: с категорией в паре частота ничего не говорит о выборе кошелька. */
     private var mPairWalletId = 0
 
@@ -126,6 +131,11 @@ class AccountPickerActivity : AppCompatActivity() {
         if (title != null) findViewById<TextView>(R.id.pickerTitle).text = title
 
         mCatalogMode = intent.getBooleanExtra(cCatalogMode, false)
+        mDefaultRole = intent.getStringExtra(cDefaultRole)?.let { name ->
+            DefaultCategoryRole.values().firstOrNull { it.name == name }
+        }
+        findViewById<View>(R.id.rowDefaultReset).visibility =
+            if (mDefaultRole != null) View.VISIBLE else View.GONE
         mCurrentAccountId = intent.getIntExtra(cAccountId, 0)
         val selectedType = intent.getIntExtra(cAccountSelectedType, cSelectedTypeALL)
 
@@ -216,6 +226,13 @@ class AccountPickerActivity : AppCompatActivity() {
     }
 
     /** «Дать в долг» / «Взять в долг» / «Вернуть» — см. [DebtPickFlow]. */
+    fun onDefaultResetClick(view: View) {
+        val result = Intent()
+        result.putExtra(cDefaultReset, true)
+        setResult(RESULT_OK, result)
+        finish()
+    }
+
     fun onDebtActionClick(view: View) {
         val id = view.id
         val action = if (id == R.id.debtActionGive) DebtDirection.Action.GIVE
@@ -475,6 +492,10 @@ class AccountPickerActivity : AppCompatActivity() {
         }
 
         for (account in accounts.allAccounts) {
+            // Выбор категории по умолчанию (настройки): только категории, годные роли — без
+            // кошельков, «Перевода», «Переоценки», архивных и не подходящих по виду.
+            val role = mDefaultRole
+            if (role != null && !DefaultCategories.isAcceptable(account, role)) continue
             // Архивный счёт на то и архивный, чтобы не попадаться при вводе операции. В справочнике
             // он нужен, чтобы снять архив, — но за переключателем «Показывать архивные», по
             // умолчанию выключенным. Флаг — только для показа: в расчётах и отчётах счёт остаётся
@@ -733,6 +754,16 @@ class AccountPickerActivity : AppCompatActivity() {
          */
         const val cCategoryKind = "AccountPicker.CategoryKind"
 
+        /**
+         * Имя [DefaultCategoryRole]: выбор категории по умолчанию для «Настроек» (openspec
+         * commission-default-category) — в списке только категории, годные роли, над списком
+         * чип «Не подставлять».
+         */
+        const val cDefaultRole = "AccountPicker.DefaultRole"
+
+        /** На выходе при роли [cDefaultRole]: нажато «Не подставлять», [cAccountId] нет. */
+        const val cDefaultReset = "AccountPicker.DefaultReset"
+
         private const val REQUEST_EDIT_ACCOUNT = 300
         private const val REQUEST_ADD_WALLET = 301
         private const val REQUEST_ADD_CATEGORY = 302
@@ -750,6 +781,14 @@ class AccountPickerActivity : AppCompatActivity() {
             intent.putExtra(cAccountSelectedType, selectedType)
             intent.putExtra(cAccountId, currentAccountId)
             intent.putExtra(cPairAccountId, if (pairAccount == null) 0 else pairAccount.id)
+            return intent
+        }
+
+        /** Выбор категории по умолчанию для роли [role] (настройки). */
+        @JvmStatic
+        fun buildDefaultCategoryIntent(ctx: Context, title: String, role: DefaultCategoryRole, currentAccountId: Int): Intent {
+            val intent = buildIntent(ctx, title, cSelectedTypeChargeAccounts, currentAccountId)
+            intent.putExtra(cDefaultRole, role.name)
             return intent
         }
 

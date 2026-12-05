@@ -9,11 +9,12 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.RadioButton
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.content.ContextCompat
-import com.example.wallettransactions.Data.WalletDbCRUD
-import com.example.wallettransactions.Data.WalletDbLoader
+import com.example.wallettransactions.Data.DefaultCategories
 import com.example.wallettransactions.DataItems.Accounts.AccountItem
 import com.example.wallettransactions.DataItems.Accounts.AccountOperatingItem
+import com.example.wallettransactions.DefaultCategoryRole
 import com.example.wallettransactions.R
 import com.example.wallettransactions.Singleton
 
@@ -89,6 +90,12 @@ class CommissionBlock(private val activity: Context, root: View) {
 
     fun toggle() = setEnabled(!enabled)
 
+    /** Комиссия включена, а категории нет: подсветить поле и сказать, что делать. */
+    fun markAccountMissing(message: String) {
+        editAccount.error = message
+        Toast.makeText(activity, message, Toast.LENGTH_SHORT).show()
+    }
+
     fun bindAccount(item: AccountItem?) {
         account = item
         if (item != null) {
@@ -146,26 +153,14 @@ class CommissionBlock(private val activity: Context, root: View) {
         const val PERCENT_PRECISION = 3
 
         /**
-         * Категория комиссии по умолчанию. В старых базах её может не быть — начальный
-         * справочник накатывался до того, как комиссия появилась, — поэтому заводим на месте
-         * и обновляем справочник в памяти, иначе строка осталась бы без имени и иконки.
+         * Категория комиссии по умолчанию — выбранная в «Настройках» (openspec
+         * commission-default-category). Нет выбора или он недоступен — `null`: ничего не
+         * подставляется, категорию выбирают в самой операции. Запасной системной «Комиссия за
+         * перевод» нет.
          */
         @JvmStatic
-        fun defaultAccount(ctx: Context): AccountItem? {
-            val accounts = Singleton.instance.getAccounts(ctx)
-            val existing = accounts.getAccountBySystemKind(AccountItem.SystemKind.TRANSFER_COMMISSION)
-            if (existing != null) return existing
-
-            val id = WalletDbCRUD.GetOrCreateSystemCategory(Singleton.instance.getWritableDatabase(ctx),
-                    AccountItem.SystemKind.TRANSFER_COMMISSION.value,
-                    AccountItem.SYSTEM_COMMISSION_NAME, AccountItem.SYSTEM_TRANSFER_NAME)
-            if (id <= 0) return null
-
-            WalletDbLoader.LoadAccounts(Singleton.instance.getReadableDatabase(ctx), accounts,
-                    Singleton.instance.getCurrencyList(ctx),
-                    Singleton.instance.getIconList(ctx), null)
-            return accounts.getAccountById(id)
-        }
+        fun defaultAccount(ctx: Context): AccountItem? =
+            DefaultCategories.resolve(ctx, DefaultCategoryRole.COMMISSION)
 
         /** Переключатель-«пилюля» (как в SettingsActivity): двигает бегунок и красит фон. */
         @JvmStatic
