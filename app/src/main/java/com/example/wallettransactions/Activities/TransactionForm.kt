@@ -34,6 +34,7 @@ import java.util.EnumMap
 import java.util.LinkedHashMap
 
 import com.example.wallettransactions.CalendarPicker
+import com.example.wallettransactions.Data.DefaultCategories
 import com.example.wallettransactions.DateUtils
 import com.example.wallettransactions.AppSettings
 import com.example.wallettransactions.DataItems.Accounts.AccountItem
@@ -1027,6 +1028,13 @@ class TransactionForm(private val host: Activity, private val callbacks: Transac
             Toast.makeText(this, R.string.debt_error_loan_to_loan, Toast.LENGTH_LONG).show()
             return
         }
+        // Комиссия без категории не пишется: запасной системной категории нет (openspec
+        // commission-default-category) — пользователь выбирает её сам или задаёт в «Настройках».
+        if (DefaultCategories.commissionNeedsCategory(mKind == Kind.transfer, mCommissionEnabled,
+                parseAmount(mEditCommissionAmount.text.toString()), mAccCommission != null)) {
+            mCommission.markAccountMissing(getString(R.string.operation_commission_category_required))
+            return
+        }
         if (askOverpay(db, amount)) return
 
         values.put(WalletContract.OperationEntry.COLUMN_DATE, dateStr)
@@ -1208,12 +1216,8 @@ class TransactionForm(private val host: Activity, private val callbacks: Transac
             return true
         }
 
-        val commissionAcc = mAccCommission
-        val categoryId = if (commissionAcc != null)
-            commissionAcc.id
-        else
-            WalletDbCRUD.GetOrCreateSystemCategory(db, AccountItem.SystemKind.TRANSFER_COMMISSION.value,
-                    AccountItem.SYSTEM_COMMISSION_NAME, AccountItem.SYSTEM_TRANSFER_NAME)
+        // Категорию проверяет btnSaveClick до записи; пустой здесь быть не должно.
+        val categoryId = mAccCommission?.id ?: return false
         if (categoryId <= 0) return false
 
         if (mCommissionId > 0) {
@@ -1241,12 +1245,8 @@ class TransactionForm(private val host: Activity, private val callbacks: Transac
         val fromDest = mRadioCommissionFromDest.isChecked
         val side = asWallet(if (fromDest) mAccTo else mAccFrom) ?: return 0
 
-        val commissionAcc = mAccCommission
-        val categoryId = if (commissionAcc != null)
-            commissionAcc.id
-        else
-            WalletDbCRUD.GetOrCreateSystemCategory(db, AccountItem.SystemKind.TRANSFER_COMMISSION.value,
-                    AccountItem.SYSTEM_COMMISSION_NAME, AccountItem.SYSTEM_TRANSFER_NAME)
+        // Категорию проверяет btnSaveClick до записи; пустой здесь быть не должно.
+        val categoryId = mAccCommission?.id ?: return -1
         if (categoryId <= 0) return -1
 
         val id = WalletDbCRUD.InsertOperation(db, dateStr, side.id, categoryId,

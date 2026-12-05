@@ -123,6 +123,26 @@
             android:onClick="onDebtActionClick"/>
     </LinearLayout>
 
+    <!-- Категория по умолчанию (openspec commission-default-category): выбор из «Настроек» —
+         чип «Не подставлять» сбрасывает выбор -->
+    <LinearLayout
+        android:id="@+id/rowDefaultReset"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingLeft="18dp"
+        android:paddingRight="18dp"
+        android:paddingBottom="10dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/defaultReset"
+            style="@style/FilterChip"
+            android:layout_marginEnd="0dp"
+            android:text="@string/default_category_reset"
+            android:onClick="onDefaultResetClick"/>
+    </LinearLayout>
+
     <!-- Строка поиска (openspec catalog-filters-panel): поле видно всегда; в справочнике справа от
          него кнопка «Фильтры», при выборе счёта для операции кнопки нет и поле на всю ширину. -->
     <LinearLayout

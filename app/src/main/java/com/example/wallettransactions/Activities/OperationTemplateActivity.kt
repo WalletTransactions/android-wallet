@@ -766,6 +766,12 @@ class OperationTemplateActivity : AppCompatActivity() {
                 toast(R.string.template_error_percent)
                 return
             }
+            // Без категории комиссия молча терялась бы из шаблона; запасной системной нет
+            // (openspec commission-default-category).
+            if (mCommission.account == null) {
+                mCommission.markAccountMissing(getString(R.string.operation_commission_category_required))
+                return
+            }
         }
 
         val draft = buildTemplate(name, total, accFrom, accTo, commissionValue)
@@ -857,7 +863,7 @@ class OperationTemplateActivity : AppCompatActivity() {
         t.steps.add(main)
 
         if (commissionValue != null) {
-            val commissionAcc = mCommission.account ?: CommissionBlock.defaultAccount(this)
+            val commissionAcc = mCommission.account
             val side = mCommission.side(accFrom, accTo)
             if (commissionAcc != null && side != null) {
                 val c = (mTemplate.stepByNum(2)?.copy()) ?: TemplateStep()

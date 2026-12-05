@@ -94,4 +94,20 @@
     <string name="settings_icon_upload">Отправлять свои иконки на сервер</string>
     <string name="settings_icon_upload_hint">Свои иконки из галереи попадут в ваш набор на сервере и будут видны на других устройствах и на сайте.</string>
     <string name="settings_icon_upload_server_off">Сервер сейчас не принимает свои иконки.</string>
+    <!-- Категории по умолчанию (openspec commission-default-category). -->
+    <string name="settings_default_cat_transfer">Категория перевода</string>
+    <string name="settings_default_cat_transfer_hint">системная — заменить нельзя</string>
+    <string name="settings_default_cat_commission">Категория комиссии за перевод</string>
+    <string name="settings_default_cat_commission_hint">подставляется в комиссию перевода</string>
+    <string name="settings_default_cat_revaluation">Категория переоценки</string>
+    <string name="settings_default_cat_revaluation_hint">системная — заменить нельзя</string>
+    <string name="settings_default_cat_adjust_plus">Категория корректировки (плюс)</string>
+    <string name="settings_default_cat_adjust_plus_hint">когда остаток кошелька растёт</string>
+    <string name="settings_default_cat_adjust_minus">Категория корректировки (минус)</string>
+    <string name="settings_default_cat_adjust_minus_hint">когда остаток кошелька уменьшается</string>
+    <string name="default_category_none">Не выбрана</string>
+    <string name="default_category_reset">Не подставлять</string>
+    <string name="default_category_system_value">%1$s · системная</string>
+    <string name="default_category_transfer_locked">Системная категория — переводы между разными валютами проходят через неё, поэтому её нельзя заменить</string>
+    <string name="default_category_revaluation_locked">Системная категория — через неё проводится переоценка активов, поэтому её нельзя заменить</string>
 </resources>

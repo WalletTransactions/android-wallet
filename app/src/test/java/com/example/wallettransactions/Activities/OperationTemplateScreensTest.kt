@@ -15,6 +15,8 @@ import com.example.wallettransactions.DataItems.Operations.OperationTemplate
 import com.example.wallettransactions.DataItems.Operations.TemplateSchedule
 import com.example.wallettransactions.DataItems.Operations.TemplateStep
 import com.example.wallettransactions.R
+import com.example.wallettransactions.Data.DefaultCategories
+import com.example.wallettransactions.DefaultCategoryRole
 import com.example.wallettransactions.Singleton
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -365,6 +367,17 @@ class OperationTemplateScreensTest {
         assertEquals(View.VISIBLE, a.findViewById<View>(R.id.groupCommissionDetails).visibility)
         assertEquals(View.VISIBLE, a.findViewById<View>(R.id.rowCommissionMode).visibility)
         assertTrue(a.findViewById<android.widget.RadioButton>(R.id.radioCommissionFromSource).isChecked)
+        // Категория комиссии не выбрана в «Настройках» — ничего не подставляется
+        // (openspec commission-default-category).
+        assertEquals("", text(a, R.id.editCommissionAccount))
+    }
+
+    @Test
+    fun transferWithCommission_prefillsCategoryFromSettings() {
+        DefaultCategories.select(context, DefaultCategoryRole.COMMISSION, commission)
+        val a = openForm()
+        a.onKindClick(a.findViewById(R.id.kindTransfer))
+        a.onToggleCommission(a.findViewById(R.id.switchCommission))
         assertEquals(Singleton.instance.getAccounts(context).getAccountById(commission)!!.displayName,
                 text(a, R.id.editCommissionAccount))
     }
@@ -402,6 +415,7 @@ class OperationTemplateScreensTest {
 
     @Test
     fun manualTransferWithPercentCommission_isSavedAsTwoSteps() {
+        DefaultCategories.select(context, DefaultCategoryRole.COMMISSION, commission)
         val a = openForm(prefillIntent("transfer", card, cash, total = "1550"))
         a.findViewById<EditText>(R.id.editName).setText("Снятие")
         a.onToggleCommission(a.findViewById(R.id.switchCommission))
@@ -419,6 +433,19 @@ class OperationTemplateScreensTest {
         assertEquals(card, t.steps[1].accFromId)
         assertEquals(commission, t.steps[1].accToId)
         assertEquals(1, t.steps[1].commissionOfNum)
+    }
+
+    @Test
+    fun commissionWithoutCategory_isRejected() {
+        val a = openForm(prefillIntent("transfer", card, cash, total = "1550"))
+        a.findViewById<EditText>(R.id.editName).setText("Снятие")
+        a.onToggleCommission(a.findViewById(R.id.switchCommission))
+        a.findViewById<EditText>(R.id.editCommissionAmount).setText("30")
+        a.onSaveClick(a.findViewById(R.id.editName))
+
+        assertEquals("Выберите категорию", ShadowToast.getTextOfLatestToast())
+        assertEquals("Выберите категорию", a.findViewById<EditText>(R.id.editCommissionAccount).error.toString())
+        assertEquals(0, OperationTemplatesDb.loadAll(db).size)
     }
 
     @Test

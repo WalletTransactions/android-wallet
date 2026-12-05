@@ -347,6 +347,291 @@
                         android:layout_height="16dp"
                         android:src="@drawable/ic_chevron_right"/>
                 </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/rowDefaultTransfer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/colorDivider"/>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:padding="16dp"
+                        android:onClick="onLockedTransfer">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="12dp"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/settings_default_cat_transfer"
+                                android:textSize="15sp"
+                                android:textColor="@color/colorTextPrimary"/>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:text="@string/settings_default_cat_transfer_hint"
+                                android:textSize="12.5sp"
+                                android:textColor="@color/colorTextSecondary"/>
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/valueDefaultTransfer"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:maxWidth="150dp"
+                            android:gravity="end"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/colorexpanse"
+                            android:layout_marginEnd="6dp"/>
+
+                        <ImageView
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:src="@drawable/ic_chevron_right"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/rowDefaultCommission"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/colorDivider"/>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:padding="16dp"
+                        android:onClick="onPickDefaultCommission">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="12dp"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/settings_default_cat_commission"
+                                android:textSize="15sp"
+                                android:textColor="@color/colorTextPrimary"/>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:text="@string/settings_default_cat_commission_hint"
+                                android:textSize="12.5sp"
+                                android:textColor="@color/colorTextSecondary"/>
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/valueDefaultCommission"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:maxWidth="150dp"
+                            android:gravity="end"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/colorexpanse"
+                            android:layout_marginEnd="6dp"/>
+
+                        <ImageView
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:src="@drawable/ic_chevron_right"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/rowDefaultRevaluation"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/colorDivider"/>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:padding="16dp"
+                        android:onClick="onLockedRevaluation">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="12dp"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/settings_default_cat_revaluation"
+                                android:textSize="15sp"
+                                android:textColor="@color/colorTextPrimary"/>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:text="@string/settings_default_cat_revaluation_hint"
+                                android:textSize="12.5sp"
+                                android:textColor="@color/colorTextSecondary"/>
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/valueDefaultRevaluation"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:maxWidth="150dp"
+                            android:gravity="end"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/colorexpanse"
+                            android:layout_marginEnd="6dp"/>
+
+                        <ImageView
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:src="@drawable/ic_chevron_right"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/rowDefaultAdjustPlus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/colorDivider"/>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:padding="16dp"
+                        android:onClick="onPickDefaultAdjustPlus">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="12dp"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/settings_default_cat_adjust_plus"
+                                android:textSize="15sp"
+                                android:textColor="@color/colorTextPrimary"/>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:text="@string/settings_default_cat_adjust_plus_hint"
+                                android:textSize="12.5sp"
+                                android:textColor="@color/colorTextSecondary"/>
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/valueDefaultAdjustPlus"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:maxWidth="150dp"
+                            android:gravity="end"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/colorexpanse"
+                            android:layout_marginEnd="6dp"/>
+
+                        <ImageView
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:src="@drawable/ic_chevron_right"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/rowDefaultAdjustMinus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/colorDivider"/>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:padding="16dp"
+                        android:onClick="onPickDefaultAdjustMinus">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="12dp"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/settings_default_cat_adjust_minus"
+                                android:textSize="15sp"
+                                android:textColor="@color/colorTextPrimary"/>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:text="@string/settings_default_cat_adjust_minus_hint"
+                                android:textSize="12.5sp"
+                                android:textColor="@color/colorTextSecondary"/>
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/valueDefaultAdjustMinus"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:maxWidth="150dp"
+                            android:gravity="end"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/colorexpanse"
+                            android:layout_marginEnd="6dp"/>
+
+                        <ImageView
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:src="@drawable/ic_chevron_right"/>
+                    </LinearLayout>
+                </LinearLayout>
             </LinearLayout>
 
             <!-- Исходное состояние панели «Фильтры» справочника «Кошельки и категории»

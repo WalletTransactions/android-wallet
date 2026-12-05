@@ -32,6 +32,7 @@
     <string name="operation_error_update">Couldn\'t save the changes</string>
     <string name="operation_error_no_account">No account was returned</string>
     <string name="operation_commission_account">Account to charge the fee</string>
+    <string name="operation_commission_category_required">Choose a category</string>
     <string name="operation_commission_amount">fee %1$s</string>
     <string name="operation_rate_not_found">No rate for %1$s — enter the amount yourself</string>
     <string name="operation_rate_info">Rate on %1$s: 1 %2$s = %3$s %4$s</string>
