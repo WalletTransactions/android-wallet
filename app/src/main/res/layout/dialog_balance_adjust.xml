@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Нижний лист «Корректировка остатка» кошелька (openspec balance-adjustment): дата, фактический
+  остаток в валюте кошелька, строка «Сейчас: … · Разница: …» и категория, на которую уйдёт
+  разница (BalanceAdjustDialog). Остаток набирает клавиатура-калькулятор (numeric-input);
+  «Сохранить» — её клавиша, кнопки «Отмена» нет.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/bg_sheet_top"
+    android:paddingTop="20dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingLeft="20dp"
+        android:paddingRight="20dp">
+
+        <TextView
+            android:id="@+id/dialogTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/balance_adjust_title"
+            android:textSize="21sp"
+            android:textStyle="bold"
+            android:fontFamily="@font/caprasimo"
+            android:textColor="@color/colorTextPrimary"
+            android:layout_marginBottom="16dp"/>
+
+        <TextView style="@style/SettingsGroupLabel" android:text="@string/balance_adjust_date"/>
+        <EditText
+            android:id="@+id/inputDate"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_input_pill"
+            android:clickable="true"
+            android:cursorVisible="false"
+            android:focusable="false"
+            android:paddingLeft="18dp"
+            android:paddingRight="18dp"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="12dp"/>
+
+        <TextView style="@style/SettingsGroupLabel" android:text="@string/balance_adjust_new_value"/>
+        <!-- Цель калькулятора: системная клавиатура не поднимается (KeypadTargets.bind). -->
+        <EditText
+            android:id="@+id/inputValue"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_input_pill"
+            android:hint="0"
+            android:paddingLeft="18dp"
+            android:paddingRight="18dp"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="8dp"/>
+
+        <TextView
+            android:id="@+id/textCurrentDelta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="13sp"
+            android:textColor="@color/colorTextSecondary"
+            android:layout_marginBottom="8dp"/>
+
+        <TextView style="@style/SettingsGroupLabel" android:text="@string/balance_adjust_category"/>
+        <EditText
+            android:id="@+id/inputCategory"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_input_pill"
+            android:clickable="true"
+            android:cursorVisible="false"
+            android:focusable="false"
+            android:hint="@string/balance_adjust_category_hint"
+            android:paddingLeft="18dp"
+            android:paddingRight="18dp"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="8dp"/>
+    </LinearLayout>
+
+    <include layout="@layout/view_keypad"/>
+</LinearLayout>

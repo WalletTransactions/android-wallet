@@ -980,6 +980,35 @@ object WalletDbCRUD {
         }
     }
 
+    /** Итог [WriteBalanceAdjustment]. */
+    enum class AdjustmentResult { written, unchanged, failed }
+
+    /**
+     * Корректировка остатка кошелька (openspec balance-adjustment): одна обычная операция на
+     * |Δ| через выбранную категорию. Δ = новый остаток − остаток на конец дня `day`
+     * (округлён до `precision`). Δ &gt; 0 — «категория → кошелёк» (доход), Δ &lt; 0 —
+     * «кошелёк → категория» (расход); Δ = 0 — ничего не пишется. Остаток может быть
+     * отрицательным. Пишется на конец дня (`yyyy-MM-dd 23:59`), как переоценка.
+     *
+     * @param day дата в формате `yyyy-MM-dd`
+     */
+    @JvmStatic
+    fun WriteBalanceAdjustment(db: SQLiteDatabase, walletId: Int, categoryId: Int, day: String, newBalance: Double, precision: Int, comment: String): AdjustmentResult {
+        if (categoryId <= 0) return AdjustmentResult.failed
+        val endOfDay = day + " 23:59"
+        val current: Double = WalletDbLoader.LoadAccountBalanceAt(db, walletId, endOfDay)
+        val delta: Double = BalanceDelta(current, newBalance, precision)
+        if (delta == 0.0) return AdjustmentResult.unchanged
+        val id: Long = if (delta > 0) InsertOperation(db, endOfDay, categoryId, walletId, delta, comment) else InsertOperation(db, endOfDay, walletId, categoryId, -delta, comment)
+        return if (id > 0) AdjustmentResult.written else AdjustmentResult.failed
+    }
+
+    /** Разница «новый остаток − текущий», округлённая до `precision` знаков (HALF_UP). */
+    @JvmStatic
+    fun BalanceDelta(current: Double, newBalance: Double, precision: Int): Double =
+            java.math.BigDecimal.valueOf(newBalance).subtract(java.math.BigDecimal.valueOf(current))
+                    .setScale(precision, java.math.RoundingMode.HALF_UP).toDouble()
+
     /** Итог [WriteOffBalance]. */
     enum class WriteOffResult { written, zero, failed }
 

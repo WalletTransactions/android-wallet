@@ -67,4 +67,18 @@
     <string name="category_kind_expense">Расход</string>
     <string name="category_kind_income">Доход</string>
     <string name="category_kind_both">Оба</string>
+    <!-- Корректировка остатка кошелька (openspec balance-adjustment). -->
+    <string name="wallet_menu_adjust_balance">Корректировка остатка</string>
+    <string name="balance_adjust_title">Корректировка остатка</string>
+    <string name="balance_adjust_date">ДАТА</string>
+    <string name="balance_adjust_new_value">ФАКТИЧЕСКИЙ ОСТАТОК</string>
+    <string name="balance_adjust_category">КАТЕГОРИЯ РАЗНИЦЫ</string>
+    <string name="balance_adjust_category_hint">Выберите категорию</string>
+    <string name="balance_adjust_picker_title">Категория разницы</string>
+    <string name="balance_adjust_enter_value">Введите остаток</string>
+    <string name="balance_adjust_too_precise">Не больше %1$d знаков после точки</string>
+    <string name="balance_adjust_comment">Корректировка остатка: %1$s</string>
+    <string name="balance_adjust_unchanged">Остаток не изменился</string>
+    <string name="balance_adjust_failed">Не удалось записать корректировку</string>
+    <string name="balance_adjust_saved">Корректировка записана</string>
 </resources>

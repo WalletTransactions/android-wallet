@@ -3,6 +3,7 @@ package com.example.wallettransactions.Activities
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -187,6 +188,16 @@ class AccountPickerActivity : AppCompatActivity() {
             finish()
         }
 
+        // Долгое нажатие на кошелёк в справочнике — «Корректировка остатка» (balance-adjustment).
+        if (mCatalogMode) {
+            list.setOnItemLongClickListener { _, _, position, _ ->
+                val account = mVisibleRows[position].account
+                if (!BalanceAdjustDialog.Menu.isOffered(account)) return@setOnItemLongClickListener false
+                BalanceAdjustDialog.Menu.show(this) { showAdjustDialog(account as AccountOperatingItem) }
+                true
+            }
+        }
+
         mSearchInput.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
             override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
@@ -274,8 +285,35 @@ class AccountPickerActivity : AppCompatActivity() {
         applyFilters()
     }
 
+    private var mAdjustDialog: BalanceAdjustDialog? = null
+
+    private fun showAdjustDialog(wallet: AccountOperatingItem) {
+        val dialog = BalanceAdjustDialog(this, wallet, object : BalanceAdjustDialog.Listener {
+            override fun onPickCategory(currentId: Int, kind: Int) {
+                startActivityForResult(
+                    BalanceAdjustDialog.pickCategoryIntent(this@AccountPickerActivity, currentId, kind),
+                    REQUEST_ADJUST_CATEGORY)
+            }
+
+            override fun onSaved() {
+                Toast.makeText(this@AccountPickerActivity, R.string.balance_adjust_saved, Toast.LENGTH_SHORT).show()
+                refreshRows()
+            }
+        })
+        mAdjustDialog = dialog
+        dialog.show()
+    }
+
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+
+        if (requestCode == REQUEST_ADJUST_CATEGORY) {
+            if (resultCode == RESULT_OK && data != null) {
+                val id = data.getIntExtra(cAccountId, 0)
+                mAdjustDialog?.setCategory(Singleton.instance.getAccounts(this).getAccountById(id))
+            }
+            return
+        }
 
         // Счёт могли переименовать, заархивировать или удалить — список пересобираем.
         when (requestCode) {
@@ -698,6 +736,7 @@ class AccountPickerActivity : AppCompatActivity() {
         private const val REQUEST_EDIT_ACCOUNT = 300
         private const val REQUEST_ADD_WALLET = 301
         private const val REQUEST_ADD_CATEGORY = 302
+        private const val REQUEST_ADJUST_CATEGORY = 303
 
         @JvmStatic
         @JvmOverloads
