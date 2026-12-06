@@ -62,6 +62,8 @@ class CounterpartyCardActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Карточка контрагента — правка и архив: читателю не открывается (reader-read-only-mode).
+        if (ReadOnlyMode.finishIfReader(this)) return
         setContentView(R.layout.activity_counterparty_card)
         findViewById<TextView>(R.id.screenTitle).setText(R.string.counterparty_card_title)
 
@@ -108,6 +110,7 @@ class CounterpartyCardActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
+        if (ReadOnlyMode.isActive(this)) return
         saveEdits()
     }
 

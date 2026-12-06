@@ -70,6 +70,8 @@ class AccountItemActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Читателю экран записи не открывается (reader-read-only-mode).
+        if (ReadOnlyMode.finishIfReader(this)) return
         setContentView(R.layout.activity_account_item)
 
         imageAccView = findViewById(R.id.imageAccView)

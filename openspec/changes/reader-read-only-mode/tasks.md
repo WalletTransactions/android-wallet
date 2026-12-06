@@ -16,17 +16,17 @@
 
 ## 3. Интерфейс: запись недоступна
 
-- [ ] 3.1 Хелпер `ReadOnlyMode` (`isActive`, короткое уведомление, скрытие вида) и строка режима вверху «Ещё»; строки RU/EN. Проверка: юнит-тест хелпера; на устройстве строка видна, на английской локали и узком экране не обрезается
-- [ ] 3.2 Операции: «+» нижней панели (`BottomNav`), `TransactionActivity`/`TransactionForm`, `OperationMenu` («Изменить», «Дублировать», «Удалить», «Добавить в шаблон»), `OperationDeletion`. Проверка: читатель в «Операции» — только просмотр; участник — всё как раньше (устройство)
-- [ ] 3.3 Кошельки и статьи: `AddWalletActivity`, `AddCategoryActivity`, `AccountActivity`, `AccountItemActivity`, `BalanceAdjustDialog`, `RevaluationDialog`, `ArchiveWriteOffDialog`, `AssetFields`. Проверка: на устройстве кнопки записи скрыты, просмотр работает
-- [ ] 3.4 Справочник валют: `CurrencyFormActivity`, `CurrencyPairListActivity`, `CurrencyPairDetailActivity`, `CurrencyPairRateListActivity`, `RateEditDialog`, `RateClearDialog`, `CurrencyRouteListActivity` («+ Создать валюту», «Новая валютная пара»). Проверка: список виден, создание и правка недоступны
-- [ ] 3.5 Шаблоны, контрагенты, займы: `OperationTemplateActivity`, `OperationTemplateListActivity`, `OperationTemplateRunActivity`, `CounterpartiesActivity`, `CounterpartyCardActivity`, `DebtsActivity`, `DebtFields`, `DebtPickFlow` («Вернуть», «Простить»). Проверка: просмотр работает, запись недоступна
-- [ ] 3.6 Импорт, сброс, ИИ: `ImportActivity`, `StatementImportActivity`, `AiActivity`, `ResetDataActivity`, подтверждение черновика ИИ. Проверка: недоступны или честно отказывают сообщением режима; экспорт и фильтр работают
-- [ ] 3.7 Фон: `RecurringWorker` и шаг повторяющихся операций в `SyncWorker` для читателя не заводят строки и не вызывают `NewOperationsNotifier`; расписания не удаляются. Проверка: юнит-тест — срок повтора наступил, читатель: строк нет; после возврата роли — работает
+- [x] 3.1 Хелпер `ReadOnlyMode` (`isActive`, короткое уведомление, скрытие вида) и строка режима вверху «Ещё»; строки RU/EN. Проверка: юнит-тест хелпера; на устройстве строка видна, на английской локали и узком экране не обрезается
+- [x] 3.2 Операции: «+» нижней панели (`BottomNav`), `TransactionActivity`/`TransactionForm`, `OperationMenu` («Изменить», «Дублировать», «Удалить», «Добавить в шаблон»), `OperationDeletion`. Проверка: читатель в «Операции» — только просмотр; участник — всё как раньше (устройство)
+- [x] 3.3 Кошельки и статьи: `AddWalletActivity`, `AddCategoryActivity`, `AccountActivity`, `AccountItemActivity`, `BalanceAdjustDialog`, `RevaluationDialog`, `ArchiveWriteOffDialog`, `AssetFields`. Проверка: на устройстве кнопки записи скрыты, просмотр работает
+- [x] 3.4 Справочник валют: `CurrencyFormActivity`, `CurrencyPairListActivity`, `CurrencyPairDetailActivity`, `CurrencyPairRateListActivity`, `RateEditDialog`, `RateClearDialog`, `CurrencyRouteListActivity` («+ Создать валюту», «Новая валютная пара»). Проверка: список виден, создание и правка недоступны
+- [x] 3.5 Шаблоны, контрагенты, займы: `OperationTemplateActivity`, `OperationTemplateListActivity`, `OperationTemplateRunActivity`, `CounterpartiesActivity`, `CounterpartyCardActivity`, `DebtsActivity`, `DebtFields`, `DebtPickFlow` («Вернуть», «Простить»). Проверка: просмотр работает, запись недоступна
+- [x] 3.6 Импорт, сброс, ИИ: `ImportActivity`, `StatementImportActivity`, `AiActivity`, `ResetDataActivity`, подтверждение черновика ИИ. Проверка: недоступны или честно отказывают сообщением режима; экспорт и фильтр работают
+- [x] 3.7 Фон: `RecurringWorker` и шаг повторяющихся операций в `SyncWorker` для читателя не заводят строки и не вызывают `NewOperationsNotifier`; расписания не удаляются. Проверка: юнит-тест — срок повтора наступил, читатель: строк нет; после возврата роли — работает
 
 ## 4. Приёмка
 
-- [ ] 4.1 `bash gradlew testProdDebugUnitTest testQaDebugUnitTest` проходит целиком; проверка жёстко заданных текстов в CI (`hardcoded-text`) зелёная
+- [x] 4.1 `bash gradlew testProdDebugUnitTest testQaDebugUnitTest` проходит целиком; проверка жёстко заданных текстов в CI (`hardcoded-text`) зелёная
 - [ ] 4.2 На test с Huawei P20 Pro: владелец (`claude-web-test`) приглашает читателя, телефон входит под ним. Проверка: данные владельца приходят, проход «успешно», строка «Только просмотр» на «Ещё», кнопок записи нет (русский и английский); после смены роли читателя на участника в вебе и синхронизации запись возвращается
 - [ ] 4.3 Роль понижена при неотправленных правках на телефоне: правка существующей строки перезаписывается загрузкой, новая остаётся неотправленной, журнал показывает «Только просмотр: не отправлено изменений — 1», диалога ошибки нет. Проверка: сценарий пройден на устройстве, результат записан здесь
 

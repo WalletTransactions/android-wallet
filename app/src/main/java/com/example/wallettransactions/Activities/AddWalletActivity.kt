@@ -33,6 +33,8 @@ class AddWalletActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Читателю экран записи не открывается (reader-read-only-mode).
+        if (ReadOnlyMode.finishIfReader(this)) return
         setContentView(R.layout.activity_add_wallet)
         assetFields = AssetFields(this, null, false, null)
 

@@ -134,6 +134,7 @@ class CounterpartiesActivity : AppCompatActivity() {
     }
 
     private fun openCard(c: CounterpartyItem) {
+        if (ReadOnlyMode.blocked(this)) return
         startActivity(
             Intent(this, CounterpartyCardActivity::class.java)
                 .putExtra(CounterpartyCardActivity.ARG_COUNTERPARTY_ID, c.id)
@@ -146,11 +147,13 @@ class CounterpartiesActivity : AppCompatActivity() {
     }
 
     fun onAddCounterparty(view: View?) {
+        if (ReadOnlyMode.blocked(this)) return
         askName("") { name -> create(name, null) }
     }
 
     /** Системный выбор контакта — без разрешения; нет приложения контактов — ввод текстом. */
     fun onPickContact(view: View) {
+        if (ReadOnlyMode.blocked(this)) return
         try {
             startActivityForResult(
                 Intent(Intent.ACTION_PICK, ContactsContract.Contacts.CONTENT_URI),

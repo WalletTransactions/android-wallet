@@ -180,6 +180,8 @@ abstract class BaseTabActivity : AppCompatActivity() {
      */
     private fun applyRecurringOperations() {
         if (WalletApplication.hadCrash(this)) return
+        // Читатель ничего не заводит: сервер всё равно не примет (reader-read-only-mode).
+        if (ReadOnlyMode.isActive(this)) return
         val created = OperationTemplatesDb.generateDue(
             Singleton.instance.getWritableDatabase(this), LocalDateTime.now()
         )
@@ -534,6 +536,7 @@ abstract class BaseTabActivity : AppCompatActivity() {
     }
 
     fun btnOperationAdd(view: View) {
+        if (ReadOnlyMode.blocked(this)) return
         val intent = Intent(this, TransactionActivity::class.java)
         intent.putExtra(TransactionActivity.cDate, DateUtils.DateToStr(Date()))
         intent.putExtra(TransactionActivity.cComment, "")

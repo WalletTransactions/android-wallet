@@ -32,6 +32,8 @@ class AddCategoryActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Читателю экран записи не открывается (reader-read-only-mode).
+        if (ReadOnlyMode.finishIfReader(this)) return
         setContentView(R.layout.activity_add_category)
 
         findViewById<TextView>(R.id.screenTitle).setText(R.string.account_new_category)

@@ -73,6 +73,8 @@ class ImportActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Читателю экран записи не открывается (reader-read-only-mode).
+        if (ReadOnlyMode.finishIfReader(this)) return
         setContentView(R.layout.activity_import)
         findViewById<TextView>(R.id.screenTitle).setText(R.string.import_title)
         tvError = findViewById<EditText>(R.id.error)

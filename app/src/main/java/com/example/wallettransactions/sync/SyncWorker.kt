@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import com.example.wallettransactions.AppSettings
 import com.example.wallettransactions.Data.OperationTemplatesDb
 import com.example.wallettransactions.PeriodFilterState
 import com.example.wallettransactions.Singleton
@@ -30,7 +31,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : Worker(context, p
         // (BaseTabActivity), и уведомлять о них было бы некогда. Повтор не задвоит:
         // генератор сдвигает last_date правила.
         val recurringIds = ArrayList<Long>()
-        if (!WalletApplication.hadCrash(ctx)) {
+        if (!WalletApplication.hadCrash(ctx) && !AppSettings.isReader(ctx)) {
             OperationTemplatesDb.generateDue(
                 Singleton.instance.getWritableDatabase(ctx),
                 LocalDateTime.now(), recurringIds

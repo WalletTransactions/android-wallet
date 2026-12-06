@@ -47,6 +47,7 @@ class CurrencyRouteListActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        ReadOnlyMode.applyVisibility(this, findViewById(R.id.btnAddRoute))
         refresh()
     }
 
@@ -69,6 +70,7 @@ class CurrencyRouteListActivity : AppCompatActivity() {
     // ── удаление ────────────────────────────────────────────────────────────────
 
     private fun confirmDelete(route: CurrencyRoutes.Route) {
+        if (ReadOnlyMode.blocked(this)) return
         AlertDialog.Builder(this)
             .setMessage(getString(R.string.route_delete_question, route.label()))
             .setNegativeButton(R.string.action_cancel, null)
@@ -83,6 +85,7 @@ class CurrencyRouteListActivity : AppCompatActivity() {
 
     /** btnAddRoute (activity_currency_route_list.xml android:onClick). */
     fun onAddRoute(view: View) {
+        if (ReadOnlyMode.blocked(this)) return
         for (i in selectedIso.indices) selectedIso[i] = null
         twoVia = false
         dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_new_route, null)

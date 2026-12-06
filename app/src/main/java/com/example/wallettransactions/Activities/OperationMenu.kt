@@ -37,9 +37,13 @@ object OperationMenu {
     fun actionsFor(item: OperationItem): List<Action> =
         if (isDebt(item)) listOf(Action.EDIT, Action.DELETE) else Action.values().toList()
 
-    /** Показывает меню; закрытие кнопкой «Назад» или тапом вне него ничего не меняет. */
+    /**
+     * Показывает меню; закрытие кнопкой «Назад» или тапом вне него ничего не меняет.
+     * Читателю (reader-read-only-mode) все пункты — изменение, поэтому вместо меню — уведомление.
+     */
     @JvmStatic
     fun show(context: Context, item: OperationItem, onPick: (Action) -> Unit) {
+        if (ReadOnlyMode.blocked(context)) return
         val actions = actionsFor(item)
         AlertDialog.Builder(context)
             .setItems(actions.map { context.getString(it.label) }.toTypedArray()) { _, which ->

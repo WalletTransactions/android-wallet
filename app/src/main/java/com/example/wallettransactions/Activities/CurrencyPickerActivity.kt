@@ -74,6 +74,7 @@ class CurrencyPickerActivity : AppCompatActivity() {
     }
 
     fun onCreateCurrency(view: View) {
+        if (ReadOnlyMode.blocked(this)) return
         startActivityForResult(CurrencyFormActivity.buildIntent(this, -1), REQUEST_EDIT_CURRENCY)
     }
 
@@ -92,6 +93,7 @@ class CurrencyPickerActivity : AppCompatActivity() {
      */
     override fun onResume() {
         super.onResume()
+        ReadOnlyMode.applyVisibility(this, findViewById(R.id.btnCreateCurrency))
         if (adapter != null) refresh()
     }
 

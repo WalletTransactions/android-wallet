@@ -68,6 +68,7 @@ class CurrencyPairListActivity : AppCompatActivity() {
         }
         listPairs.setOnItemLongClickListener { _, _, position, _ ->
             val item = adapter.getItem(position) ?: return@setOnItemLongClickListener false
+            if (!item.isShared && ReadOnlyMode.blocked(this)) return@setOnItemLongClickListener true
             if (item.isShared) {
                 Toast.makeText(this, R.string.pair_shared_cannot_delete, Toast.LENGTH_SHORT).show()
             } else {
@@ -104,6 +105,8 @@ class CurrencyPairListActivity : AppCompatActivity() {
         // CurrencyPairRateListActivity and we're not notified of that via onActivityResult (it's
         // opened with a plain startActivity).
         if (adapter != null) applyFilter()
+        // Читателю пары не создаются (reader-read-only-mode).
+        ReadOnlyMode.applyVisibility(this, findViewById(R.id.btnAddPair))
     }
 
     fun btnUp(view: View) {
@@ -111,6 +114,7 @@ class CurrencyPairListActivity : AppCompatActivity() {
     }
 
     fun onAddPair(view: View) {
+        if (ReadOnlyMode.blocked(this)) return
         showAddPairDialog()
     }
 

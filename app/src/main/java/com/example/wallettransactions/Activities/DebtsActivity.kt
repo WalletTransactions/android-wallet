@@ -217,6 +217,7 @@ class DebtsActivity : AppCompatActivity() {
     private var forgiveDateView: TextView? = null
 
     private fun showLoanActions(loan: DebtsList.Loan, wallet: AccountOperatingItem?) {
+        if (ReadOnlyMode.blocked(this)) return
         val items = ArrayList<String>()
         val actions = ArrayList<Runnable>()
         if (!loan.isClosed() && wallet != null) {
