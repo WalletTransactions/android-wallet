@@ -49,4 +49,8 @@
     <string name="sync_healed_ledger_reread">Reloading the wallet from the server to pick up new data (assets, loans)</string>
     <string name="settings_summary_other_expanded">Expand “Other” on open</string>
     <string name="settings_summary_other_expanded_hint">the totals card opens with capital, debts and exchange rate difference shown; the ▾ button changes it only on that screen</string>
+    <string name="settings_hide_summary_amounts">Hide summary amounts</string>
+    <string name="settings_hide_summary_amounts_hint">the amounts in the totals card are hidden until you tap it</string>
+    <string name="summary_hide_amounts">Hide amounts</string>
+    <string name="summary_show_amounts">Show amounts</string>
 </resources>

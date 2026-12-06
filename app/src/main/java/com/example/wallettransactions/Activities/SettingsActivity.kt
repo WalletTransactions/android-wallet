@@ -89,6 +89,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var switchRemind: FrameLayout
     private lateinit var switchPickerKeyboard: FrameLayout
     private lateinit var switchSummaryOtherExpanded: FrameLayout
+    private lateinit var switchHideSummaryAmounts: FrameLayout
     private lateinit var switchCatalogPanelWallets: FrameLayout
     private lateinit var switchCatalogPanelCategories: FrameLayout
     private lateinit var switchAccountAllTime: FrameLayout
@@ -123,6 +124,7 @@ class SettingsActivity : AppCompatActivity() {
         switchRemind = findViewById(R.id.switchRemind)
         switchPickerKeyboard = findViewById(R.id.switchPickerKeyboard)
         switchSummaryOtherExpanded = findViewById(R.id.switchSummaryOtherExpanded)
+        switchHideSummaryAmounts = findViewById(R.id.switchHideSummaryAmounts)
         switchCatalogPanelWallets = findViewById(R.id.switchCatalogPanelWallets)
         switchCatalogPanelCategories = findViewById(R.id.switchCatalogPanelCategories)
         switchAccountAllTime = findViewById(R.id.switchAccountAllTime)
@@ -157,6 +159,7 @@ class SettingsActivity : AppCompatActivity() {
         applySwitchState(switchRemind, AppSettings.isRemindOn(this))
         applySwitchState(switchPickerKeyboard, AppSettings.isPickerKeyboardOn(this))
         applySwitchState(switchSummaryOtherExpanded, AppSettings.isSummaryOtherExpanded(this))
+        applySwitchState(switchHideSummaryAmounts, AppSettings.isHideSummaryAmounts(this))
         applySwitchState(switchCatalogPanelWallets, AppSettings.isCatalogPanelOpen(this, true))
         applySwitchState(switchCatalogPanelCategories, AppSettings.isCatalogPanelOpen(this, false))
         applySwitchState(switchAccountAllTime, AppSettings.isAccountFilterAllTime(this))
@@ -514,6 +517,12 @@ class SettingsActivity : AppCompatActivity() {
      *  карточку на открытых табах она не переворачивает (design D3). */
     fun onToggleSummaryOtherExpanded(view: View) {
         AppSettings.setSummaryOtherExpanded(this, toggleSwitch(switchSummaryOtherExpanded))
+    }
+
+    /** Скрытие сумм карточки итогов (openspec hide-summary-amounts): экраны с карточкой
+     *  читают настройку при возврате, см. BaseTabActivity.onResume. */
+    fun onToggleHideSummaryAmounts(view: View) {
+        AppSettings.setHideSummaryAmounts(this, toggleSwitch(switchHideSummaryAmounts))
     }
 
     /** Исходное состояние панели «Фильтры» справочника: читается при его открытии

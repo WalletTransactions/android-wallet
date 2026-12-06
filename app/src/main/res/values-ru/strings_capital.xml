@@ -49,4 +49,8 @@
     <string name="sync_healed_ledger_reread">Повторная загрузка кошелька с сервера — подтягиваю новые данные (активы, займы)</string>
     <string name="settings_summary_other_expanded">Раскрывать «Прочее» при открытии</string>
     <string name="settings_summary_other_expanded_hint">карточка итогов открывается сразу с капиталом, долгами и курсовой разницей; кнопка ▾ меняет вид только на этом экране</string>
+    <string name="settings_hide_summary_amounts">Скрывать суммы итогов</string>
+    <string name="settings_hide_summary_amounts_hint">суммы в карточке итогов скрыты, пока вы не нажмёте на неё</string>
+    <string name="summary_hide_amounts">Скрыть суммы</string>
+    <string name="summary_show_amounts">Показать суммы</string>
 </resources>
