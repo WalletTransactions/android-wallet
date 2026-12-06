@@ -34,6 +34,7 @@ object AppSettings {
     private const val PREF_LAST_WALLET_ID = "lastWalletId"
     private const val PREF_PICKER_KEYBOARD = "pickerKeyboard"
     private const val PREF_SUMMARY_OTHER_EXPANDED = "summaryOtherExpanded"
+    private const val PREF_HIDE_SUMMARY_AMOUNTS = "hideSummaryAmounts"
     private const val PREF_CATALOG_PANEL_WALLETS = "catalogPanelWallets"
     private const val PREF_CATALOG_PANEL_CATEGORIES = "catalogPanelCategories"
     private const val PREF_ACCOUNT_FILTER_ALL_TIME = "accountFilterAllTime"
@@ -165,6 +166,20 @@ object AppSettings {
     @JvmStatic
     fun setSummaryOtherExpanded(ctx: Context, on: Boolean) {
         prefs(ctx).edit().putBoolean(PREF_SUMMARY_OTHER_EXPANDED, on).apply()
+    }
+
+    /**
+     * Прятать ли суммы карточки итогов за маской «••••», пока пользователь не нажмёт на
+     * карточку (openspec hide-summary-amounts). По умолчанию нет. Нажатие на карточке
+     * настройку не меняет — раскрытие живёт только на экране ([SummaryMask]).
+     */
+    @JvmStatic
+    fun isHideSummaryAmounts(ctx: Context): Boolean =
+        prefs(ctx).getBoolean(PREF_HIDE_SUMMARY_AMOUNTS, false)
+
+    @JvmStatic
+    fun setHideSummaryAmounts(ctx: Context, on: Boolean) {
+        prefs(ctx).edit().putBoolean(PREF_HIDE_SUMMARY_AMOUNTS, on).apply()
     }
 
     /**

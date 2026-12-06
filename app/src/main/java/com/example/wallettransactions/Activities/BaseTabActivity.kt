@@ -24,6 +24,7 @@ import com.example.wallettransactions.DateUtils
 import com.example.wallettransactions.PeriodFilterState
 import com.example.wallettransactions.R
 import com.example.wallettransactions.Singleton
+import com.example.wallettransactions.SummaryMask
 import com.example.wallettransactions.SummaryOther
 import com.example.wallettransactions.WalletApplication
 import java.time.LocalDateTime
@@ -104,6 +105,7 @@ abstract class BaseTabActivity : AppCompatActivity() {
 
         updateCurrencyButton()
         initOtherSection()
+        initSummaryMask()
 
         val period = supportFragmentManager.findFragmentById(R.id.fragmentDataPeriod) as ChooseDatePeriodFragment?
         fragmentDataPeriod = period
@@ -145,6 +147,7 @@ abstract class BaseTabActivity : AppCompatActivity() {
         if (!tabScreenInitialized) return
 
         state().syncCurrencyEqFromSettings(this)
+        syncSummaryMaskSetting()
         applyRecurringOperations()
         reloadIfStale()
         state().addDataChangedListener(onDataChanged)
@@ -261,6 +264,49 @@ abstract class BaseTabActivity : AppCompatActivity() {
         )
     }
 
+    // ── Свёрнутая карточка итогов (openspec hide-summary-amounts) ─────────────
+
+    /** Раскрыл ли пользователь карточку на этом экране; настройку не трогает, у каждого экрана свой. */
+    private var summaryRevealed = false
+
+    /** Значение настройки, под которое карточка показана в последний раз. */
+    private var appliedHideSetting = false
+
+    private fun initSummaryMask() {
+        appliedHideSetting = AppSettings.isHideSummaryAmounts(this)
+        findViewById<View>(R.id.summaryCollapsed)?.setOnClickListener {
+            summaryRevealed = true
+            applySummaryVisibility()
+        }
+        findViewById<View>(R.id.summaryEye)?.setOnClickListener {
+            summaryRevealed = false
+            applySummaryVisibility()
+        }
+        applySummaryVisibility()
+    }
+
+    /** Возврат из «Настроек»: настройку могли включить или выключить, пока экран был открыт. */
+    private fun syncSummaryMaskSetting() {
+        val now = AppSettings.isHideSummaryAmounts(this)
+        if (now == appliedHideSetting) return
+        appliedHideSetting = now
+        summaryRevealed = false
+        applySummaryVisibility()
+    }
+
+    /**
+     * Карточка или тонкая полоса вместо неё. Цифры при этом считаются как обычно и лежат в
+     * скрытой карточке, поэтому раскрытие не ходит в базу.
+     */
+    private fun applySummaryVisibility() {
+        val card = findViewById<View>(R.id.balanceState) ?: return // экран без карточки («Ещё»)
+        val setting = AppSettings.isHideSummaryAmounts(this)
+        val collapsed = SummaryMask.isCollapsed(setting, summaryRevealed)
+        card.visibility = if (collapsed) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.summaryCollapsed)?.visibility = if (collapsed) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.summaryEye)?.visibility = if (setting && !collapsed) View.VISIBLE else View.GONE
+    }
+
     // ── «Прочее» ──────────────────────────────────────────────────────────────
 
     /**
@@ -285,6 +331,7 @@ abstract class BaseTabActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(STATE_OTHER_EXPANDED, otherExpanded)
+        outState.putBoolean(STATE_SUMMARY_REVEALED, summaryRevealed)
     }
 
     override fun onRestoreInstanceState(savedInstanceState: Bundle) {
@@ -292,6 +339,10 @@ abstract class BaseTabActivity : AppCompatActivity() {
         if (savedInstanceState.containsKey(STATE_OTHER_EXPANDED)) {
             otherExpanded = savedInstanceState.getBoolean(STATE_OTHER_EXPANDED)
             applyOtherExpanded()
+        }
+        if (savedInstanceState.getBoolean(STATE_SUMMARY_REVEALED)) {
+            summaryRevealed = true
+            applySummaryVisibility()
         }
     }
 
@@ -643,6 +694,7 @@ abstract class BaseTabActivity : AppCompatActivity() {
         protected const val requestCodeSharedOperationAdd = 901
 
         private const val STATE_OTHER_EXPANDED = "summaryOtherExpanded"
+        private const val STATE_SUMMARY_REVEALED = "summaryRevealed"
 
         /** Без лишних нулей после запятой: 100.0 → «100», 100.5 → «100.5». */
         private fun formatCompact(value: Double): String {

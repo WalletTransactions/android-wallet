@@ -207,6 +207,54 @@
                         android:background="@drawable/bg_switch_thumb"/>
                 </FrameLayout>
             </LinearLayout>
+
+            <View style="@style/MoreRowDivider"/>
+
+            <!-- Прятать суммы карточки итогов за маской «••••» до нажатия на карточку
+                 (AppSettings.isHideSummaryAmounts, openspec hide-summary-amounts). -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/settings_hide_summary_amounts"
+                        android:textSize="14.5sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/colorTextPrimary"/>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="@string/settings_hide_summary_amounts_hint"
+                        android:textSize="12.5sp"
+                        android:textColor="@color/colorTextSecondary"/>
+                </LinearLayout>
+
+                <FrameLayout
+                    android:id="@+id/switchHideSummaryAmounts"
+                    android:layout_width="46dp"
+                    android:layout_height="26dp"
+                    android:background="@drawable/bg_switch_off"
+                    android:onClick="onToggleHideSummaryAmounts">
+                    <View
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:layout_margin="2dp"
+                        android:background="@drawable/bg_switch_thumb"/>
+                </FrameLayout>
+            </LinearLayout>
             </LinearLayout>
 
             <TextView style="@style/SettingsGroupLabel" android:text="@string/activity_settings_text_5"/>
