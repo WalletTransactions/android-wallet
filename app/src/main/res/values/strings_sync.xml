@@ -29,6 +29,7 @@
     <string name="sync_healed_missing_reference">missing on the server: %1$s — marked again, sending again</string>
     <string name="sync_healed_resync">Reloading from the server — fetching missed data</string>
     <string name="sync_healed_ledger_changed">The server switched the wallet — loading it again</string>
+    <string name="sync_reader_unsent">View only: changes not sent — %1$d</string>
     <string name="sync_healed_purged">The server cleaned up old deletions — loading data again</string>
     <string name="sync_healed_cursor_reset">Sync position went out of step with the server — loading data again</string>
     <string name="sync_healed_swept">Removed records no longer on the server: %1$d</string>

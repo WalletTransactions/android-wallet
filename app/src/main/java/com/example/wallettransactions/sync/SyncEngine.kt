@@ -391,6 +391,28 @@ internal object SyncEngine {
 
     // ── PUSH ─────────────────────────────────────────────────────────────────
 
+    /** `403 {"error":"reader_cannot_write"}` — запись читателю запрещена (wallet-api, reader-write-guard). */
+    @JvmStatic
+    internal fun isReaderCannotWrite(status: Int, body: JSONObject): Boolean =
+        status == 403 && "reader_cannot_write" == body.optString("error")
+
+    /** Число строк, ждущих отправки: то, что собрал бы push. */
+    @JvmStatic
+    @Throws(JSONException::class)
+    internal fun countUnsent(db: SQLiteDatabase): Int {
+        var n = 0
+        for (rows in collectDirtyByTable(db, ArrayList()).values) n += rows.length()
+        return n
+    }
+
+    /** Строка журнала читателя «Только просмотр: не отправлено изменений — N» (при N > 0). */
+    @JvmStatic
+    @Throws(JSONException::class)
+    internal fun logReaderUnsent(db: SQLiteDatabase, log: SyncLog) {
+        val n = countUnsent(db)
+        if (n > 0) log.healed(Texts.get(R.string.sync_reader_unsent, n))
+    }
+
     /**
      * Порции push — НЕ один HTTP-вызов на весь dirty-набор (как было раньше),
      * а последовательность вызовов `POST /sync/push` по НЕ БОЛЕЕ
@@ -455,28 +477,33 @@ internal object SyncEngine {
      * синк с пустым журналом выглядит как "ничего не произошло", хотя на
      * самом деле часть данных застряла и чинится раунд за раундом прямо
      * сейчас, одним нажатием кнопки.
+     *
+     * Возвращает `true`, если сервер ответил `403 reader_cannot_write` — пользователь
+     * читатель кошелька (openspec reader-read-only-mode): это не отказ синка, строки
+     * остаются неотправленными, в журнале их число, вызывающий запоминает роль и
+     * продолжает загрузкой.
      */
     @Throws(IOException::class, JSONException::class)
-    internal fun pushDirty(db: SQLiteDatabase, api: SyncApiClient, log: SyncLog) {
+    internal fun pushDirty(db: SQLiteDatabase, api: SyncApiClient, log: SyncLog): Boolean {
         // Строки, отложенные из-за своей иконки без заместителя (см. PushIconRefs,
         // deferDependents) — пересобираются каждым раундом заново, в журнал
         // попадает состояние последнего. finally — чтобы пользователь узнал о
         // них и тогда, когда push упал по другой причине.
         val problems = ArrayList<String>()
         try {
-            pushDirtyRounds(db, api, log, problems)
+            return pushDirtyRounds(db, api, log, problems)
         } finally {
             for (p in problems) log.problem(p)
         }
     }
 
     @Throws(IOException::class, JSONException::class)
-    private fun pushDirtyRounds(db: SQLiteDatabase, api: SyncApiClient, log: SyncLog, problems: MutableList<String>) {
+    private fun pushDirtyRounds(db: SQLiteDatabase, api: SyncApiClient, log: SyncLog, problems: MutableList<String>): Boolean {
         var round = 1
         while (true) {
             problems.clear()
             val byTable = collectDirtyByTable(db, problems)
-            if (byTable.isEmpty()) return // нечего отправлять — либо с самого начала, либо всё уже вылечено
+            if (byTable.isEmpty()) return false // нечего отправлять — либо с самого начала, либо всё уже вылечено
 
             var healed = false
             for (portion in chunkIntoPortions(byTable)) {
@@ -553,10 +580,17 @@ internal object SyncEngine {
                 // пользователь должен узнать, что часть изменений не долетела,
                 // а не увидеть "Синхронизация завершена" с журналом, будто всё
                 // отправлено (см. javadoc метода выше).
+                if (isReaderCannotWrite(result.status, result.body)) {
+                    // Роль на телефоне отстала: владелец сделал пользователя читателем.
+                    // Не отказ синка — строки остаются dirty, загрузка идёт в этом же проходе.
+                    Log.w(TAG, "push: reader_cannot_write — режим «Только просмотр»: ${result.body}")
+                    logReaderUnsent(db, log)
+                    return true
+                }
                 throw PushRejectedException(result.status, result.body)
             }
 
-            if (!healed) return // все порции этого раунда прошли — отправлять больше нечего
+            if (!healed) return false // все порции этого раунда прошли — отправлять больше нечего
 
             if (round >= MAX_SELF_HEAL_ROUNDS) {
                 // Не должно происходить (см. javadoc MAX_SELF_HEAL_ROUNDS) —
@@ -1410,6 +1444,8 @@ internal object SyncEngine {
             if (ledgerId != null && ledgerId != AppSettings.getSyncLedgerId(ctx)) {
                 val knownBefore = AppSettings.getSyncLedgerId(ctx) != null
                 AppSettings.setSyncLedgerId(ctx, ledgerId)
+                // Роль принадлежит прежнему леджеру; новая придёт из этого же ответа ниже.
+                AppSettings.setSyncLedgerRole(ctx, null)
                 if (knownBefore && ledgerSeq != 0L) {
                     Log.w(TAG, "pull: леджер сменился на $ledgerId — курсор $ledgerSeq сброшен")
                     log.healed(Texts.get(R.string.sync_healed_ledger_changed))
@@ -1425,6 +1461,9 @@ internal object SyncEngine {
                     continue
                 }
             }
+            // Роль — из каждого ответа: понижение или повышение владельцем
+            // подхватывается следующим же проходом. Нет поля (старый сервер) — не трогаем.
+            result.ledger.role?.let { AppSettings.setSyncLedgerRole(ctx, it) }
             if (result.ledger.reset || result.reference.reset) {
                 // Сервер сбросил курсор: он дальше головы потока ("ahead", реальный
                 // случай 2026-09-30: 146 при голове 13 — записи бота не доезжали)

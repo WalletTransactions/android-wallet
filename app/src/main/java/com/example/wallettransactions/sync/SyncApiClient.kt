@@ -141,10 +141,16 @@ internal open class SyncApiClient(ctx: Context, private val accessToken: String?
          * purge-synced-tombstones). `null` — без сброса или старый сервер.
          * Поведение для любой причины одно, поле — для журнала.
          */
-        val resetReason: String?
+        val resetReason: String?,
+        /**
+         * Роль вызывающего в этом леджере — `ledger.role` (`owner`, `member`,
+         * `reader`; wallet-api 1.2.0+, openspec reader-read-only-mode). `null` —
+         * у потока reference и у старого сервера без этого поля.
+         */
+        val role: String? = null
     ) {
         constructor(nextSeq: Long, changes: JSONObject, reset: Boolean, ledgerId: String?) :
-            this(nextSeq, changes, reset, ledgerId, null)
+            this(nextSeq, changes, reset, ledgerId, null, null)
 
         companion object {
             @JvmStatic
@@ -154,7 +160,8 @@ internal open class SyncApiClient(ctx: Context, private val accessToken: String?
                     json.getLong("next_seq"), json.getJSONObject("changes"),
                     json.optBoolean("reset", false),
                     if (json.isNull("ledger_id")) null else json.getString("ledger_id"),
-                    if (json.isNull("reset_reason")) null else json.getString("reset_reason")
+                    if (json.isNull("reset_reason")) null else json.getString("reset_reason"),
+                    if (json.isNull("role")) null else json.optString("role").ifEmpty { null }
                 )
         }
     }
