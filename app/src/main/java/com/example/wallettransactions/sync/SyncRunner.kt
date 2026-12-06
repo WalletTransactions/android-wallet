@@ -181,7 +181,16 @@ object SyncRunner {
                 ) {
                     SyncEngine.disableIconUpload(ctx, log)
                 }
-                SyncEngine.pushDirty(db, api, log)
+                // 403 reader_cannot_write — роль на телефоне отстала: запоминаем, загрузка идёт дальше.
+                if (SyncEngine.pushDirty(db, api, log)) {
+                    AppSettings.setSyncLedgerRole(ctx, AppSettings.ROLE_READER)
+                }
+            }
+
+            override fun readOnly(): Boolean = AppSettings.isReader(ctx)
+
+            override fun skipPush(log: SyncLog) {
+                SyncEngine.logReaderUnsent(db, log)
             }
 
             @Throws(IOException::class, JSONException::class)
@@ -259,6 +268,13 @@ object SyncRunner {
 
         fun purge()
 
+        /** Пользователь — читатель кошелька: отправки нет (openspec reader-read-only-mode). */
+        fun readOnly(): Boolean = false
+
+        /** Вместо отправки читателя: в журнал — число неотправленных строк. */
+        @Throws(JSONException::class)
+        fun skipPush(log: SyncLog) {}
+
         /** Идёт подключение к кошельку (spec ledger-connection) — загрузка до отправки. */
         fun connecting(): Boolean = false
 
@@ -290,13 +306,20 @@ object SyncRunner {
         try {
             if (steps.connecting()) {
                 steps.connectionPull(log)
-                if (steps.connect() == LedgerConnection.Step.ASK) {
-                    return Outcome(Status.AWAITING_DECISION, log, awaitingDecisionMessage())
+                if (steps.readOnly()) {
+                    // Читателю нечего подключать и отправлять: набор по умолчанию и
+                    // вопрос об операциях без входа — для владельца кошелька.
+                    steps.skipPush(log)
+                    steps.connectionDone()
+                } else {
+                    if (steps.connect() == LedgerConnection.Step.ASK) {
+                        return Outcome(Status.AWAITING_DECISION, log, awaitingDecisionMessage())
+                    }
+                    steps.push(log)
+                    steps.connectionDone()
                 }
-                steps.push(log)
-                steps.connectionDone()
             } else {
-                steps.push(log)
+                if (steps.readOnly()) steps.skipPush(log) else steps.push(log)
                 steps.pull(log)
             }
             try {

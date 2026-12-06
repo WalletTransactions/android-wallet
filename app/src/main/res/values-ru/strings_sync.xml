@@ -30,6 +30,7 @@
     <string name="sync_healed_missing_reference">нет на сервере: %1$s — помечено заново, отправляю повторно</string>
     <string name="sync_healed_resync">Повторная загрузка с сервера — подтягиваю пропущенные данные</string>
     <string name="sync_healed_ledger_changed">Сервер сменил кошелёк — загружаю его заново</string>
+    <string name="sync_reader_unsent">Только просмотр: не отправлено изменений — %1$d</string>
     <string name="sync_healed_purged">Сервер очистил старые удаления — загружаю данные заново</string>
     <string name="sync_healed_cursor_reset">Позиция синхронизации разошлась с сервером — загружаю данные заново</string>
     <string name="sync_healed_swept">Удалено записей, которых больше нет на сервере: %1$d</string>

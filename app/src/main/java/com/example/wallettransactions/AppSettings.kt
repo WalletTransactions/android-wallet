@@ -57,6 +57,7 @@ object AppSettings {
     private const val PREF_LEDGER_SYNC_SEQ = "ledgerSyncSeq"
     private const val PREF_REFERENCE_SYNC_SEQ = "referenceSyncSeq"
     private const val PREF_SYNC_LEDGER_ID = "syncLedgerId"
+    private const val PREF_SYNC_LEDGER_ROLE = "syncLedgerRole"
     private const val PREF_UUID_FORMAT_RESYNC_DONE = "uuidFormatResyncDone"
     private const val PREF_DEFERRED_ROWS_RESYNC_DONE = "deferredRowsResyncDone"
     private const val PREF_PAIR_SYMBOL_RESYNC_DONE = "pairSymbolResyncDone"
@@ -567,6 +568,7 @@ object AppSettings {
             .putLong(PREF_LEDGER_SYNC_SEQ, 0L)
             .putLong(PREF_REFERENCE_SYNC_SEQ, 0L)
             .remove(PREF_SYNC_LEDGER_ID)
+            .remove(PREF_SYNC_LEDGER_ROLE)
             .apply()
         // Отложенные строки pull (sync.PullDeferredRows) ждут родителей из
         // старого леджера — для нового они чужие.
@@ -590,6 +592,28 @@ object AppSettings {
     fun setSyncLedgerId(ctx: Context, ledgerId: String?) {
         prefs(ctx).edit().putString(PREF_SYNC_LEDGER_ID, ledgerId).apply()
     }
+
+    /**
+     * Роль пользователя в леджере сервера (`owner`, `member`, `reader`) — из
+     * `ledger.role` ответа pull (wallet-api 1.2.0+) или `reader` после ответа
+     * `403 reader_cannot_write` на push. `null` — не известна (старый сервер,
+     * первый проход): ведём себя как участник. Openspec reader-read-only-mode.
+     */
+    @JvmStatic
+    fun getSyncLedgerRole(ctx: Context): String? = prefs(ctx).getString(PREF_SYNC_LEDGER_ROLE, null)
+
+    @JvmStatic
+    fun setSyncLedgerRole(ctx: Context, role: String?) {
+        val editor = prefs(ctx).edit()
+        if (role.isNullOrEmpty()) editor.remove(PREF_SYNC_LEDGER_ROLE) else editor.putString(PREF_SYNC_LEDGER_ROLE, role)
+        editor.apply()
+    }
+
+    /** Читатель общего кошелька: ничего не пишет и не отправляет (режим «Только просмотр»). */
+    @JvmStatic
+    fun isReader(ctx: Context): Boolean = ROLE_READER == getSyncLedgerRole(ctx)
+
+    const val ROLE_READER = "reader"
 
     /**
      * Одноразовая перекачка потоков с нуля после исправления поиска по uuid
