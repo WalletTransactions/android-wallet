@@ -1463,7 +1463,12 @@ internal object SyncEngine {
             }
             // Роль — из каждого ответа: понижение или повышение владельцем
             // подхватывается следующим же проходом. Нет поля (старый сервер) — не трогаем.
-            result.ledger.role?.let { AppSettings.setSyncLedgerRole(ctx, it) }
+            result.ledger.role?.let { role ->
+                val wasReader = AppSettings.isReader(ctx)
+                AppSettings.setSyncLedgerRole(ctx, role)
+                // Читателя вернули в участники: фоновые повторы снова нужны (RecurringWorker).
+                if (wasReader && !AppSettings.isReader(ctx)) RecurringWorker.kick(ctx)
+            }
             if (result.ledger.reset || result.reference.reset) {
                 // Сервер сбросил курсор: он дальше головы потока ("ahead", реальный
                 // случай 2026-09-30: 146 при голове 13 — записи бота не доезжали)

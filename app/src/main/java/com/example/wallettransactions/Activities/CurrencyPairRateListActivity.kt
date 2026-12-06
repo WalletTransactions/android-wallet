@@ -84,11 +84,19 @@ class CurrencyPairRateListActivity : AppCompatActivity() {
         currentPair = pair0
         findViewById<View>(R.id.btnDeletePair).visibility =
             if (pair0 != null && !pair0.isShared) View.VISIBLE else View.GONE
+        // Читателю курсы не правятся и не скачиваются (reader-read-only-mode).
+        if (ReadOnlyMode.isActive(this)) {
+            ReadOnlyMode.applyVisibility(
+                this, findViewById(R.id.btnDeletePair), findViewById(R.id.btnAddRate),
+                findViewById(R.id.btnClearRates), findViewById(R.id.btnDownloadRates)
+            )
+        }
 
         val lst = findViewById<ListView>(R.id.listView)
         adapter = CurrencyPairRateAdapter(this, items, pairPrecision)
         adapter.setCurrencyPairId(currencyPairId)
         adapter.setOnRateClickListener { rateDate, rateValue ->
+            if (ReadOnlyMode.blocked(this)) return@setOnRateClickListener
             val dialog = RateEditDialog(
                 this@CurrencyPairRateListActivity, currencyPairId, rateDate, rateValue,
                 object : RateEditDialog.OnRateSavedListener {
@@ -145,11 +153,13 @@ class CurrencyPairRateListActivity : AppCompatActivity() {
     }
 
     fun btnDownloadRates(view: View) {
+        if (ReadOnlyMode.blocked(this)) return
         showDownloadDialog()
     }
 
     /** Кнопка «Удалить пару» в тулбаре (видна только у своей пары). После удаления экран закрывается. */
     fun onDeletePair(view: View) {
+        if (ReadOnlyMode.blocked(this)) return
         val pair = currentPair
         if (pair == null || pair.isShared) return
         CurrencyPairListActivity.confirmDeletePair(this, pair) { finish() }
@@ -157,11 +167,13 @@ class CurrencyPairRateListActivity : AppCompatActivity() {
 
     /** Кнопка «Очистить историю» в тулбаре: период по умолчанию — период экрана. */
     fun onClearRates(view: View) {
+        if (ReadOnlyMode.blocked(this)) return
         RateClearDialog(this, currencyPairId, mCurrencyPairSymbol,
             fragmentDatePeriod.getDateFrom(), fragmentDatePeriod.getDateTo()) { reloadAll() }.show()
     }
 
     fun onAddRateClick(view: View) {
+        if (ReadOnlyMode.blocked(this)) return
         // Same sheet as editing an existing rate (dialog_edit_rate.xml already designed for
         // both — dialogTitle/btnDelete just adapt to the mode), instead of a separate dialog.
         val dialog = RateEditDialog.newRate(

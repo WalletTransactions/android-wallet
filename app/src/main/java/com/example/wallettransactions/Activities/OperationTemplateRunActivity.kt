@@ -89,6 +89,8 @@ class OperationTemplateRunActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Читателю экран записи не открывается (reader-read-only-mode).
+        if (ReadOnlyMode.finishIfReader(this)) return
         setContentView(R.layout.activity_operation_template_run)
 
         val db = Singleton.instance.getWritableDatabase(this)

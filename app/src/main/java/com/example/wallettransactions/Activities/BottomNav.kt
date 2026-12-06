@@ -46,6 +46,11 @@ object BottomNav {
             }
         }
 
+        // Читатель не добавляет операции: «+» нижней панели и рельсы скрыт (reader-read-only-mode).
+        ReadOnlyMode.applyVisibility(
+            activity, activity.findViewById(R.id.btnAddTran), activity.findViewById(R.id.railAdd)
+        )
+
         val railShown = isRailShown(activity)
         activity.findViewById<View>(R.id.navRail)?.visibility =
             if (railShown) View.VISIBLE else View.GONE

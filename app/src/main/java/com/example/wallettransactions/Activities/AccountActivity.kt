@@ -117,6 +117,7 @@ class AccountActivity : BaseTabActivity() {
     private fun onWalletLongClick(row: WalletRow): Boolean {
         if (row.isHeader()) return false
         if (!BalanceAdjustDialog.Menu.isOffered(true, row.isAsset, row.isDebt, row.archived)) return false
+        if (ReadOnlyMode.blocked(this)) return true
         val wallet = Singleton.instance.getAccounts(this).getAccountById(row.accountId)
             as? AccountOperatingItem ?: return false
         BalanceAdjustDialog.Menu.show(this) { showAdjustDialog(wallet) }

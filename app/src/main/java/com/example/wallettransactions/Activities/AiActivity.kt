@@ -91,6 +91,8 @@ class AiActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         // «Поделиться» сразу после установки: база создаётся в фоне (fix-first-start-anr).
         if (DbInit.redirectIfNeeded(this)) return
+        // ИИ-черновик и разбор выписки пишут операции: читателю не открываются (reader-read-only-mode).
+        if (ReadOnlyMode.finishIfReader(this)) return
         setContentView(R.layout.activity_ai)
 
         editText = findViewById(R.id.editText)

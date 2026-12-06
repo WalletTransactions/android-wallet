@@ -7,6 +7,7 @@ import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import com.example.wallettransactions.AppSettings
 import com.example.wallettransactions.Data.OperationTemplatesDb
 import com.example.wallettransactions.DataItems.Operations.OperationTemplate
 import com.example.wallettransactions.PeriodFilterState
@@ -34,6 +35,9 @@ class RecurringWorker(context: Context, params: WorkerParameters) : Worker(conte
         // После аварийного завершения базу не трогаем, пока пользователь не выбрал
         // действие в диалоге восстановления; следующий старт процесса заведёт цепочку снова.
         if (WalletApplication.hadCrash(ctx)) return Result.success()
+        // Читатель общего кошелька ничего не заводит (reader-read-only-mode); расписания
+        // остаются, цепочку возобновит SyncEngine, когда роль перестанет быть «читатель».
+        if (AppSettings.isReader(ctx)) return Result.success()
 
         val db = Singleton.instance.getWritableDatabase(ctx)
         val now = LocalDateTime.now()

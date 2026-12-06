@@ -157,6 +157,7 @@ class OperationTemplateListActivity : AppCompatActivity() {
 
     /** «+ Добавить шаблон» на нижней панели. */
     fun onAddTemplate(view: View) {
+        if (ReadOnlyMode.blocked(this)) return
         @Suppress("DEPRECATION")
         startActivityForResult(OperationTemplateActivity.buildIntent(this, 0), requestCodeEdit)
     }
@@ -195,15 +196,18 @@ class OperationTemplateListActivity : AppCompatActivity() {
     }
 
     private fun openRun(t: OperationTemplate) {
+        if (ReadOnlyMode.blocked(this)) return
         startActivity(OperationTemplateRunActivity.buildIntent(this, t.id))
     }
 
     private fun openEdit(t: OperationTemplate) {
+        if (ReadOnlyMode.blocked(this)) return
         @Suppress("DEPRECATION")
         startActivityForResult(OperationTemplateActivity.buildIntent(this, t.id), requestCodeEdit)
     }
 
     private fun showActions(t: OperationTemplate) {
+        if (ReadOnlyMode.blocked(this)) return
         // У недоступного шаблона нет пункта «Запустить».
         val actions = ArrayList<Pair<String, () -> Unit>>()
         if (!t.unavailable) actions.add(getString(R.string.template_action_run) to { openRun(t) })
@@ -216,6 +220,7 @@ class OperationTemplateListActivity : AppCompatActivity() {
     }
 
     private fun confirmDelete(t: OperationTemplate) {
+        if (ReadOnlyMode.blocked(this)) return
         AlertDialog.Builder(this)
                 .setTitle(R.string.template_delete_question)
                 .setMessage(R.string.template_delete_message)

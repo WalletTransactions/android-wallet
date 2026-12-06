@@ -99,6 +99,8 @@ class MainActivity : BaseTabActivity(), ListChanged {
 
     /** Окно «Изменение операции» — по тапу на строку и по пункту «Изменить» меню. */
     private fun openOperationForEdit(item: OperationItem) {
+        // Читатель: тап по операции ничего не открывает (reader-read-only-mode).
+        if (ReadOnlyMode.blocked(this)) return
         try {
             val intent = Intent(this@MainActivity, TransactionActivity::class.java)
 
@@ -306,6 +308,7 @@ class MainActivity : BaseTabActivity(), ListChanged {
      * [snapshot] — состояние после поворота. Прежняя открытая форма заменяется.
      */
     private fun showFormInPane(args: Bundle?, snapshot: Bundle? = null) {
+        if (ReadOnlyMode.isActive(this)) return
         val container = formContainer ?: return
         container.removeAllViews()
 

@@ -112,6 +112,8 @@ class TransactionActivity : AppCompatActivity(), TransactionFormHost {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Читателю форма не открывается, откуда бы до неё ни дошли (reader-read-only-mode).
+        if (ReadOnlyMode.finishIfReader(this)) return
 
         form = TransactionForm(this, this)
         val root = TransactionForm.inflate(this, form)
@@ -133,14 +135,14 @@ class TransactionActivity : AppCompatActivity(), TransactionFormHost {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putBundle(STATE_FORM, form.saveSnapshot())
+        if (::form.isInitialized) outState.putBundle(STATE_FORM, form.saveSnapshot())
     }
 
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
-        form.onActivityResult(requestCode, resultCode, data)
+        if (::form.isInitialized) form.onActivityResult(requestCode, resultCode, data)
     }
 
     // ── TransactionFormHost ───────────────────────────────────────────────────

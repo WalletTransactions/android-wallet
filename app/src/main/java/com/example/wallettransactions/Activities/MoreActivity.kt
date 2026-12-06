@@ -47,6 +47,10 @@ class MoreActivity : BaseTabActivity() {
 
     override fun onResume() {
         super.onResume()
+        findViewById<View>(R.id.rowReadOnly).visibility =
+            if (ReadOnlyMode.isActive(this)) View.VISIBLE else View.GONE
+        // ИИ-черновик пишет операции — читателю строки нет (reader-read-only-mode).
+        ReadOnlyMode.applyVisibility(this, findViewById(R.id.rowAi))
         refreshAiRow()
         refreshDocsRow()
     }

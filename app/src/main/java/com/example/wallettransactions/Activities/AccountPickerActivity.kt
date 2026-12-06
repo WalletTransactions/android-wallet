@@ -190,6 +190,7 @@ class AccountPickerActivity : AppCompatActivity() {
             val accountId = mVisibleRows[position].account.id
 
             if (mCatalogMode) {
+                if (ReadOnlyMode.blocked(this)) return@setOnItemClickListener
                 val edit = Intent(this, AccountItemActivity::class.java)
                 edit.putExtra(AccountItemActivity.ARG_ACCOUNT_ID, accountId)
                 startActivityForResult(edit, REQUEST_EDIT_ACCOUNT)
@@ -207,6 +208,7 @@ class AccountPickerActivity : AppCompatActivity() {
             list.setOnItemLongClickListener { _, _, position, _ ->
                 val account = mVisibleRows[position].account
                 if (!BalanceAdjustDialog.Menu.isOffered(account)) return@setOnItemLongClickListener false
+                if (ReadOnlyMode.blocked(this)) return@setOnItemLongClickListener true
                 BalanceAdjustDialog.Menu.show(this) { showAdjustDialog(account as AccountOperatingItem) }
                 true
             }
@@ -258,6 +260,7 @@ class AccountPickerActivity : AppCompatActivity() {
 
     /** Тот же выбор, что на табе «Кошельки»: справочник — второе место, где счета заводят. */
     fun onAddAccount(view: View) {
+        if (ReadOnlyMode.blocked(this)) return
         AlertDialog.Builder(this)
             .setTitle(R.string.picker_add_title)
             .setItems(arrayOf(getString(R.string.picker_add_wallet), getString(R.string.picker_add_category))) { _, which ->
@@ -283,6 +286,8 @@ class AccountPickerActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Кнопка «Добавить счёт» в справочнике читателю не нужна (reader-read-only-mode).
+        if (ReadOnlyMode.isActive(this)) findViewById<View>(R.id.btnAddAccountRow)?.visibility = View.GONE
         reloadIfStale()
         PeriodFilterState.get(this).addDataChangedListener(mOnDataChanged)
     }
