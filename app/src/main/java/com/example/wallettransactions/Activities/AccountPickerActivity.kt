@@ -134,8 +134,12 @@ class AccountPickerActivity : AppCompatActivity() {
         mDefaultRole = intent.getStringExtra(cDefaultRole)?.let { name ->
             DefaultCategoryRole.values().firstOrNull { it.name == name }
         }
+        // Чип «пустого значения»: «Не подставлять» для роли или своя подпись ([cEmptyLabel]) —
+        // фильтр шаблонов так снимает отбор по кошельку. Результат один: [cDefaultReset].
+        val emptyLabel = intent.getStringExtra(cEmptyLabel)
+        if (emptyLabel != null) findViewById<TextView>(R.id.defaultReset).text = emptyLabel
         findViewById<View>(R.id.rowDefaultReset).visibility =
-            if (mDefaultRole != null) View.VISIBLE else View.GONE
+            if (mDefaultRole != null || emptyLabel != null) View.VISIBLE else View.GONE
         mCurrentAccountId = intent.getIntExtra(cAccountId, 0)
         val selectedType = intent.getIntExtra(cAccountSelectedType, cSelectedTypeALL)
 
@@ -761,7 +765,13 @@ class AccountPickerActivity : AppCompatActivity() {
          */
         const val cDefaultRole = "AccountPicker.DefaultRole"
 
-        /** На выходе при роли [cDefaultRole]: нажато «Не подставлять», [cAccountId] нет. */
+        /**
+         * Подпись чипа «пустого значения» над списком (например «Все кошельки»): нажатие
+         * возвращает [cDefaultReset] без [cAccountId]. Без extra и без [cDefaultRole] чипа нет.
+         */
+        const val cEmptyLabel = "AccountPicker.EmptyLabel"
+
+        /** На выходе при роли [cDefaultRole] или подписи [cEmptyLabel]: нажат чип пустого значения, [cAccountId] нет. */
         const val cDefaultReset = "AccountPicker.DefaultReset"
 
         private const val REQUEST_EDIT_ACCOUNT = 300
@@ -789,6 +799,14 @@ class AccountPickerActivity : AppCompatActivity() {
         fun buildDefaultCategoryIntent(ctx: Context, title: String, role: DefaultCategoryRole, currentAccountId: Int): Intent {
             val intent = buildIntent(ctx, title, cSelectedTypeChargeAccounts, currentAccountId)
             intent.putExtra(cDefaultRole, role.name)
+            return intent
+        }
+
+        /** Выбор кошелька с чипом пустого значения [emptyLabel] — фильтр, где «не выбрано» допустимо. */
+        @JvmStatic
+        fun buildWalletFilterIntent(ctx: Context, title: String, emptyLabel: String, currentWalletId: Int): Intent {
+            val intent = buildIntent(ctx, title, cSelectedTypeOperationAccounts, currentWalletId)
+            intent.putExtra(cEmptyLabel, emptyLabel)
             return intent
         }
 

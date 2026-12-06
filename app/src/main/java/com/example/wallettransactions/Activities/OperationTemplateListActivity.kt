@@ -18,7 +18,6 @@ import android.widget.TextView
 
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.ContextCompat
 
 import com.example.wallettransactions.AppLanguage
@@ -46,7 +45,7 @@ class OperationTemplateListActivity : AppCompatActivity() {
 
     companion object {
         private const val requestCodeEdit = 1
-        private const val WALLET_MENU_GROUP = 1
+        private const val requestCodePickWallet = 2
 
         // Свойство с геттером, не значение: язык приложения меняется на лету (AppLanguage).
         private val DATE_UI: DateTimeFormatter
@@ -132,23 +131,17 @@ class OperationTemplateListActivity : AppCompatActivity() {
     }
 
     /**
-     * Выпадающее меню под чипом: «Все кошельки» и действующие кошельки по алфавиту, один выбор
-     * (радиогруппа). Длинный список (кошельков бывает и двадцать) меню прокручивает само.
+     * Отдельный экран выбора кошелька ([AccountPickerActivity]) — с поиском и сортировкой,
+     * как везде, а не выпадающее меню. Пустое значение — чип «Все кошельки» над списком:
+     * он снимает отбор (возвращает [AccountPickerActivity.cDefaultReset]).
      */
     private fun pickWallet() {
-        val wallets = Singleton.instance.getAccounts(this).filteredOperationAccounts
-                .filter { !it.isArchived || it.id == mWalletId }
-                .sortedBy { it.displayName.lowercase() }
-        val menu = PopupMenu(this, mChipWallet)
-        menu.menu.add(WALLET_MENU_GROUP, 0, 0, R.string.template_filter_wallet_all)
-        wallets.forEachIndexed { i, w -> menu.menu.add(WALLET_MENU_GROUP, w.id, i + 1, w.displayName) }
-        menu.menu.setGroupCheckable(WALLET_MENU_GROUP, true, true)
-        menu.menu.findItem(mWalletId)?.isChecked = true
-        menu.setOnMenuItemClickListener { item ->
-            setWalletFilter(item.itemId)
-            true
-        }
-        menu.show()
+        @Suppress("DEPRECATION")
+        startActivityForResult(
+            AccountPickerActivity.buildWalletFilterIntent(this,
+                getString(R.string.filter_picker_wallets),
+                getString(R.string.template_filter_wallet_all), mWalletId),
+            requestCodePickWallet)
     }
 
     internal fun setWalletFilter(walletId: Int) {
@@ -172,6 +165,11 @@ class OperationTemplateListActivity : AppCompatActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == requestCodeEdit) reload()
+        if (requestCode == requestCodePickWallet && resultCode == RESULT_OK && data != null) {
+            setWalletFilter(
+                if (data.getBooleanExtra(AccountPickerActivity.cDefaultReset, false)) 0
+                else data.getIntExtra(AccountPickerActivity.cAccountId, 0))
+        }
     }
 
     fun btnUp(view: View) {
