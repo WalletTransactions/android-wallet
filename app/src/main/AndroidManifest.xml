@@ -90,6 +90,14 @@
                 android:theme="@style/AppTheme.NoActionBar"
                 android:exported="false">
         </activity>
+        <activity android:name=".Activities.DisplaySettingsActivity"
+                android:theme="@style/AppTheme.NoActionBar"
+                android:exported="false">
+        </activity>
+        <activity android:name=".Activities.DefaultCategoriesActivity"
+                android:theme="@style/AppTheme.NoActionBar"
+                android:exported="false">
+        </activity>
         <!-- Код доступа (security.AppLock). Без анимации: замок должен появиться сразу,
              а не выезжать поверх содержимого, которое он прячет. -->
         <activity android:name=".Activities.LockActivity"

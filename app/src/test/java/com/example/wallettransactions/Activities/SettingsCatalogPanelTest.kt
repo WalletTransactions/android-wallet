@@ -17,7 +17,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 
 /**
- * openspec catalog-filters-panel, задача 3.2: раздел «СПРАВОЧНИК» в «Настройках» — два
+ * openspec catalog-filters-panel, задача 3.2: раздел «СПРАВОЧНИК» на экране «Настройки → Отображение» — два
  * переключателя исходного состояния панели «Фильтры» справочника.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -31,7 +31,7 @@ class SettingsCatalogPanelTest {
         context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
-    private fun open() = Robolectric.buildActivity(SettingsActivity::class.java).setup()
+    private fun open() = Robolectric.buildActivity(DisplaySettingsActivity::class.java).setup()
 
     private fun isOn(v: FrameLayout): Boolean = v.tag == true
 

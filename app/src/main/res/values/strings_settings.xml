@@ -108,4 +108,8 @@
     <string name="default_category_system_value">%1$s · system</string>
     <string name="default_category_transfer_locked">System category — transfers between different currencies go through it, so it can\'t be replaced</string>
     <string name="default_category_revaluation_locked">System category — asset revaluation is posted through it, so it can\'t be replaced</string>
+    <string name="settings_display_title">Display</string>
+    <string name="settings_display_hint">Sorting, catalog panels, default categories</string>
+    <string name="settings_default_categories">Default categories</string>
+    <string name="settings_default_categories_hint">Transfer, commission, revaluation, adjustment</string>
 </resources>
