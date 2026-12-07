@@ -24,12 +24,8 @@ import android.widget.Toast
 import com.example.wallettransactions.AppLanguage
 import com.example.wallettransactions.AppSettings
 import com.example.wallettransactions.BuildConfig
-import com.example.wallettransactions.Data.DefaultCategories
-import com.example.wallettransactions.DataItems.Accounts.AccountItem
-import com.example.wallettransactions.DefaultCategoryRole
 import com.example.wallettransactions.DataItems.CurrencyConversion.Currency
 import com.example.wallettransactions.DataItems.CurrencyConversion.EquivalentCurrencies
-import com.example.wallettransactions.PickerSort
 import com.example.wallettransactions.R
 import com.example.wallettransactions.Singleton
 import com.example.wallettransactions.security.AppLock
@@ -56,9 +52,6 @@ class SettingsActivity : AppCompatActivity() {
         private const val REQUEST_PIN_DISABLE = 2
         private const val REQUEST_PIN_CHANGE_VERIFY = 3
         private const val REQUEST_PIN_CHANGE_SET = 4
-
-        /** Выбор категории по умолчанию: к коду добавляется порядковый номер [DefaultCategoryRole]. */
-        private const val REQUEST_DEFAULT_CATEGORY = 100
 
         /** Тапы по строке «Версия» — [onVersionTap]. */
         private const val HIDDEN_MENU_TAPS = 5
@@ -90,14 +83,9 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var switchPickerKeyboard: FrameLayout
     private lateinit var switchSummaryOtherExpanded: FrameLayout
     private lateinit var switchHideSummaryAmounts: FrameLayout
-    private lateinit var switchCatalogPanelWallets: FrameLayout
-    private lateinit var switchCatalogPanelCategories: FrameLayout
-    private lateinit var switchAccountAllTime: FrameLayout
     private lateinit var switchIconUpload: FrameLayout
     private lateinit var rowIconUpload: View
     private lateinit var textIconUploadHint: TextView
-    private lateinit var walletSortValue: TextView
-    private lateinit var categorySortValue: TextView
     private lateinit var rowRemindTime: TextView
 
     private var versionTapCount = 0
@@ -125,14 +113,9 @@ class SettingsActivity : AppCompatActivity() {
         switchPickerKeyboard = findViewById(R.id.switchPickerKeyboard)
         switchSummaryOtherExpanded = findViewById(R.id.switchSummaryOtherExpanded)
         switchHideSummaryAmounts = findViewById(R.id.switchHideSummaryAmounts)
-        switchCatalogPanelWallets = findViewById(R.id.switchCatalogPanelWallets)
-        switchCatalogPanelCategories = findViewById(R.id.switchCatalogPanelCategories)
-        switchAccountAllTime = findViewById(R.id.switchAccountAllTime)
         switchIconUpload = findViewById(R.id.switchIconUpload)
         rowIconUpload = findViewById(R.id.rowIconUpload)
         textIconUploadHint = findViewById(R.id.textIconUploadHint)
-        walletSortValue = findViewById(R.id.walletSortValue)
-        categorySortValue = findViewById(R.id.categorySortValue)
         rowRemindTime = findViewById(R.id.rowRemindTime)
 
         val versionValue = findViewById<TextView>(R.id.versionValue)
@@ -160,11 +143,6 @@ class SettingsActivity : AppCompatActivity() {
         applySwitchState(switchPickerKeyboard, AppSettings.isPickerKeyboardOn(this))
         applySwitchState(switchSummaryOtherExpanded, AppSettings.isSummaryOtherExpanded(this))
         applySwitchState(switchHideSummaryAmounts, AppSettings.isHideSummaryAmounts(this))
-        applySwitchState(switchCatalogPanelWallets, AppSettings.isCatalogPanelOpen(this, true))
-        applySwitchState(switchCatalogPanelCategories, AppSettings.isCatalogPanelOpen(this, false))
-        applySwitchState(switchAccountAllTime, AppSettings.isAccountFilterAllTime(this))
-        paintSortValues()
-        paintDefaultCategories()
 
         paintRemindTime()
     }
@@ -322,15 +300,6 @@ class SettingsActivity : AppCompatActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode != RESULT_OK) return
-        val role = DefaultCategoryRole.values().getOrNull(requestCode - REQUEST_DEFAULT_CATEGORY)
-        if (role != null && data != null) {
-            // «Не подставлять» сбрасывает выбор; иначе — выбранная категория.
-            val picked = if (data.getBooleanExtra(AccountPickerActivity.cDefaultReset, false)) null
-                else data.getIntExtra(AccountPickerActivity.cAccountId, 0).takeIf { it > 0 }
-            DefaultCategories.select(this, role, picked)
-            paintDefaultCategories()
-            return
-        }
         when (requestCode) {
             REQUEST_PIN_ENABLE ->
                 Toast.makeText(this, R.string.settings_pin_on, Toast.LENGTH_SHORT).show()
@@ -357,8 +326,6 @@ class SettingsActivity : AppCompatActivity() {
         paintSecurity()
         // Здесь, а не в onCreate: фоновый синк мог выключить отправку отказом сервера.
         paintIconUpload()
-        // Категорию могли заархивировать в справочнике, пока этот экран был в фоне.
-        paintDefaultCategories()
     }
 
     /**
@@ -525,93 +492,10 @@ class SettingsActivity : AppCompatActivity() {
         AppSettings.setHideSummaryAmounts(this, toggleSwitch(switchHideSummaryAmounts))
     }
 
-    /** Исходное состояние панели «Фильтры» справочника: читается при его открытии
-     *  (openspec catalog-filters-panel); кнопка на самом экране сюда не пишет. */
-    fun onToggleCatalogPanelWallets(view: View) {
-        AppSettings.setCatalogPanelOpen(this, true, toggleSwitch(switchCatalogPanelWallets))
+    /** Порядок в выборе счетов, панели справочника и категории по умолчанию — на отдельном экране. */
+    fun onOpenDisplay(view: View) {
+        startActivity(Intent(this, DisplaySettingsActivity::class.java))
     }
-
-    fun onToggleCatalogPanelCategories(view: View) {
-        AppSettings.setCatalogPanelOpen(this, false, toggleSwitch(switchCatalogPanelCategories))
-    }
-
-    /** «Все операции по счёту» (openspec rates-clear-and-similar-filter): читается при нажатии
-     *  кнопки фильтра на экране счёта, перезапуск экранов не нужен. */
-    fun onToggleAccountAllTime(view: View) {
-        AppSettings.setAccountFilterAllTime(this, toggleSwitch(switchAccountAllTime))
-    }
-
-    fun onPickWalletSort(view: View) {
-        pickSort(true, getString(R.string.settings_sort_wallets))
-    }
-
-    fun onPickCategorySort(view: View) {
-        pickSort(false, getString(R.string.settings_sort_categories))
-    }
-
-    private fun pickSort(wallets: Boolean, title: String) {
-        val modes = if (wallets) PickerSort.WALLET_MODES else PickerSort.CATEGORY_MODES
-        val checked = PickerSort.indexOf(modes, AppSettings.getPickerSort(this, wallets))
-
-        AlertDialog.Builder(this)
-                .setTitle(title)
-                .setSingleChoiceItems(PickerSort.titles(this, modes), checked) { d, which ->
-                    AppSettings.setPickerSort(this, wallets, modes[which])
-                    paintSortValues()
-                    d.dismiss()
-                }
-                .show()
-    }
-
-    private fun paintSortValues() {
-        walletSortValue.text = AppSettings.getPickerSort(this, true).getTitle(this)
-        categorySortValue.text = AppSettings.getPickerSort(this, false).getTitle(this)
-    }
-
-    // ── Категории по умолчанию (openspec commission-default-category) ─────────────
-
-    fun onPickDefaultCommission(view: View) = pickDefaultCategory(DefaultCategoryRole.COMMISSION, R.string.settings_default_cat_commission)
-
-    fun onPickDefaultAdjustPlus(view: View) = pickDefaultCategory(DefaultCategoryRole.ADJUST_PLUS, R.string.settings_default_cat_adjust_plus)
-
-    fun onPickDefaultAdjustMinus(view: View) = pickDefaultCategory(DefaultCategoryRole.ADJUST_MINUS, R.string.settings_default_cat_adjust_minus)
-
-    private fun pickDefaultCategory(role: DefaultCategoryRole, title: Int) {
-        val current = DefaultCategories.resolve(this, role)?.id ?: 0
-        startActivityForResult(
-            AccountPickerActivity.buildDefaultCategoryIntent(this, getString(title), role, current),
-            REQUEST_DEFAULT_CATEGORY + role.ordinal)
-    }
-
-    /** «Перевод» и «Переоценка» только показываются: приложение опознаёт их по категории. */
-    fun onLockedTransfer(view: View) = showLocked(R.string.default_category_transfer_locked)
-
-    fun onLockedRevaluation(view: View) = showLocked(R.string.default_category_revaluation_locked)
-
-    private fun showLocked(message: Int) {
-        AlertDialog.Builder(this).setMessage(message).setPositiveButton(android.R.string.ok, null).show()
-    }
-
-    private fun paintDefaultCategories() {
-        val accounts = Singleton.instance.getAccounts(this)
-        paintSystemRow(R.id.rowDefaultTransfer, R.id.valueDefaultTransfer,
-            accounts.getAccountBySystemKind(AccountItem.SystemKind.TRANSFER))
-        paintSystemRow(R.id.rowDefaultRevaluation, R.id.valueDefaultRevaluation,
-            accounts.getAccountBySystemKind(AccountItem.SystemKind.REVALUATION))
-        findViewById<TextView>(R.id.valueDefaultCommission).text = defaultValue(DefaultCategoryRole.COMMISSION)
-        findViewById<TextView>(R.id.valueDefaultAdjustPlus).text = defaultValue(DefaultCategoryRole.ADJUST_PLUS)
-        findViewById<TextView>(R.id.valueDefaultAdjustMinus).text = defaultValue(DefaultCategoryRole.ADJUST_MINUS)
-    }
-
-    /** Системной категории на телефоне нет (её ещё не заводили) — строка скрыта, ничего не создаётся. */
-    private fun paintSystemRow(rowId: Int, valueId: Int, item: AccountItem?) {
-        findViewById<View>(rowId).visibility = if (item == null) View.GONE else View.VISIBLE
-        if (item != null) findViewById<TextView>(valueId).text =
-            getString(R.string.default_category_system_value, item.displayName)
-    }
-
-    private fun defaultValue(role: DefaultCategoryRole): String =
-        DefaultCategories.resolve(this, role)?.displayName ?: getString(R.string.default_category_none)
 
     fun onPickRemindTime(view: View) {
         TimePickerDialog(this, { _, h, m ->

@@ -110,4 +110,8 @@
     <string name="default_category_system_value">%1$s · системная</string>
     <string name="default_category_transfer_locked">Системная категория — переводы между разными валютами проходят через неё, поэтому её нельзя заменить</string>
     <string name="default_category_revaluation_locked">Системная категория — через неё проводится переоценка активов, поэтому её нельзя заменить</string>
+    <string name="settings_display_title">Отображение</string>
+    <string name="settings_display_hint">Сортировка, панели справочника, категории по умолчанию</string>
+    <string name="settings_default_categories">Категории по умолчанию</string>
+    <string name="settings_default_categories_hint">Перевод, комиссия, переоценка, корректировка</string>
 </resources>
