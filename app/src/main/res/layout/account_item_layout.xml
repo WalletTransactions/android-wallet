@@ -41,6 +41,7 @@
 
         <!-- Balance + Equivalent on the right -->
         <LinearLayout
+            android:id="@+id/balanceBlock"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_centerVertical="true"
@@ -93,7 +94,7 @@
             android:layout_height="wrap_content"
             android:layout_centerVertical="true"
             android:layout_toRightOf="@id/iconFrame"
-            android:layout_toLeftOf="@id/textBalance"
+            android:layout_toLeftOf="@id/balanceBlock"
             android:orientation="vertical"
             android:paddingLeft="12dp">
 
