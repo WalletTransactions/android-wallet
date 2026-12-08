@@ -12,6 +12,7 @@
 <com.example.wallettransactions.Views.MaxWidthLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/reportBody"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -26,13 +27,40 @@
         <include layout="@layout/view_period_summary"/>
 
         <!-- Расходы по категориям -->
-        <TextView
-            android:id="@+id/captionExpanses"
-            style="@style/SettingsGroupLabel"
+        <!-- Строка заголовка: подпись слева, итог таблицы справа (openspec reports-table-totals).
+             Подпись с весом 1 ужимается, итог остаётся целым. -->
+        <LinearLayout
+            android:id="@+id/rowExpansesHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:layout_marginLeft="24dp"
             android:layout_marginRight="24dp"
             android:layout_marginTop="20dp"
-            android:text="@string/activity_report_caption_expanses_text"/>
+            android:layout_marginBottom="9dp"
+            android:baselineAligned="true"
+            android:gravity="bottom"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/captionExpanses"
+                style="@style/SettingsGroupLabel"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginBottom="0dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/activity_report_caption_expanses_text"/>
+
+            <TextView
+                android:id="@+id/captionExpansesTotal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="12dp"
+                android:maxLines="1"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                tools:text="−12 400 ₽"/>
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/cardExpanses"
@@ -54,13 +82,38 @@
         </LinearLayout>
 
         <!-- Доходы по категориям -->
-        <TextView
-            android:id="@+id/captionIncomes"
-            style="@style/SettingsGroupLabel"
+        <LinearLayout
+            android:id="@+id/rowIncomesHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:layout_marginLeft="24dp"
             android:layout_marginRight="24dp"
             android:layout_marginTop="20dp"
-            android:text="@string/activity_report_caption_incomes_text"/>
+            android:layout_marginBottom="9dp"
+            android:baselineAligned="true"
+            android:gravity="bottom"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/captionIncomes"
+                style="@style/SettingsGroupLabel"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:layout_marginBottom="0dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/activity_report_caption_incomes_text"/>
+
+            <TextView
+                android:id="@+id/captionIncomesTotal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="12dp"
+                android:maxLines="1"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                tools:text="185 000 ₽"/>
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/cardIncomes"

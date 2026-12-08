@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ListView
+import android.widget.TextView
 import android.widget.Toast
 
 import com.example.wallettransactions.AdapterUtils
@@ -81,14 +82,23 @@ class ReportActivity : BaseTabActivity() {
         AdapterUtils.setListViewHeightBasedOnChildren(lstIncome)
         AdapterUtils.setListViewHeightBasedOnChildren(lstExpanse)
 
-        // Пустая секция оставляла бы висеть подпись и полоску карточки.
-        setSectionVisible(R.id.captionIncomes, R.id.cardIncomes, incomeAdapter.count > 0)
-        setSectionVisible(R.id.captionExpanses, R.id.cardExpanses, expanseAdapter.count > 0)
+        // Итог таблицы — тот же total, что сложен из её строк, поэтому он сужается фильтром
+        // вместе с ними (в отличие от плиток карточки, которые считаются без фильтра).
+        // «~?» при строке без курса даёт сам EquivalentResult, как в карточке.
+        AdapterUtils.setAmountText(findViewById<TextView>(R.id.captionIncomesTotal),
+                reportIncome.total, currencyEq, AdapterUtils.Operation.deposit)
+        AdapterUtils.setAmountText(findViewById<TextView>(R.id.captionExpansesTotal),
+                reportExpanse.total, currencyEq, AdapterUtils.Operation.expanse)
+
+        // Пустая секция оставляла бы висеть подпись, итог и полоску карточки.
+        setSectionVisible(R.id.rowIncomesHeader, R.id.cardIncomes, incomeAdapter.count > 0)
+        setSectionVisible(R.id.rowExpansesHeader, R.id.cardExpanses, expanseAdapter.count > 0)
     }
 
-    private fun setSectionVisible(captionId: Int, cardId: Int, visible: Boolean) {
+    /** [headerId] — строка заголовка секции: подпись и итог скрываются вместе с карточкой. */
+    private fun setSectionVisible(headerId: Int, cardId: Int, visible: Boolean) {
         val visibility = if (visible) View.VISIBLE else View.GONE
-        findViewById<View>(captionId).visibility = visibility
+        findViewById<View>(headerId).visibility = visibility
         findViewById<View>(cardId).visibility = visibility
     }
 

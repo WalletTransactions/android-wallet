@@ -161,7 +161,7 @@ class TabletColumnsTest {
         val incomes = a.findViewById<View>(R.id.cardIncomes)
 
         assertEquals("«Доходы» скрыты целиком", View.GONE, incomes.visibility)
-        assertEquals("подпись «Доходы» скрыта", View.GONE, a.findViewById<View>(R.id.captionIncomes).visibility)
+        assertEquals("заголовок «Доходы» с итогом скрыт", View.GONE, a.findViewById<View>(R.id.rowIncomesHeader).visibility)
         // Колонка «Расходы» — ровно половина ряда: карточка шире не становится.
         val cardPlusMargins = expenses.width + (18 + 9)
         assertEquals("половина ширины ряда", columns.width / 2, cardPlusMargins)
@@ -206,9 +206,9 @@ class TabletColumnsTest {
     /** Сидовая база пуста — обе таблицы скрыты; показываем нужные, как при данных за период. */
     private fun showSections(a: Activity, expenses: Boolean, incomes: Boolean) {
         val vis = { on: Boolean -> if (on) View.VISIBLE else View.GONE }
-        a.findViewById<View>(R.id.captionExpanses).visibility = vis(expenses)
+        a.findViewById<View>(R.id.rowExpansesHeader).visibility = vis(expenses)
         a.findViewById<View>(R.id.cardExpanses).visibility = vis(expenses)
-        a.findViewById<View>(R.id.captionIncomes).visibility = vis(incomes)
+        a.findViewById<View>(R.id.rowIncomesHeader).visibility = vis(incomes)
         a.findViewById<View>(R.id.cardIncomes).visibility = vis(incomes)
     }
 
