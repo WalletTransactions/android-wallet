@@ -22,30 +22,30 @@ class CatalogPanelSettingTest {
     }
 
     @Test
-    fun defaultsAreClosed() {
-        assertFalse(AppSettings.isCatalogPanelOpen(context, true))
-        assertFalse(AppSettings.isCatalogPanelOpen(context, false))
+    fun defaultsAreOpen() {
+        assertTrue(AppSettings.isCatalogPanelOpen(context, true))
+        assertTrue(AppSettings.isCatalogPanelOpen(context, false))
     }
 
     @Test
     fun settingsAreIndependent() {
-        AppSettings.setCatalogPanelOpen(context, false, true)
-        assertTrue(AppSettings.isCatalogPanelOpen(context, false))
-        assertFalse(AppSettings.isCatalogPanelOpen(context, true))
-
-        AppSettings.setCatalogPanelOpen(context, true, true)
         AppSettings.setCatalogPanelOpen(context, false, false)
-        assertTrue(AppSettings.isCatalogPanelOpen(context, true))
         assertFalse(AppSettings.isCatalogPanelOpen(context, false))
+        assertTrue(AppSettings.isCatalogPanelOpen(context, true))
+
+        AppSettings.setCatalogPanelOpen(context, true, false)
+        AppSettings.setCatalogPanelOpen(context, false, true)
+        assertFalse(AppSettings.isCatalogPanelOpen(context, true))
+        assertTrue(AppSettings.isCatalogPanelOpen(context, false))
     }
 
     @Test
     fun valueSurvivesReopeningPreferences() {
-        AppSettings.setCatalogPanelOpen(context, true, true)
+        AppSettings.setCatalogPanelOpen(context, true, false)
         // Те же prefs, прочитанные заново напрямую, — значение лежит в хранилище, а не в поле.
         val raw = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
-        assertTrue(raw.getBoolean("catalogPanelWallets", false))
+        assertFalse(raw.getBoolean("catalogPanelWallets", true))
         assertFalse(raw.contains("catalogPanelCategories"))
-        assertTrue(AppSettings.isCatalogPanelOpen(context, true))
+        assertFalse(AppSettings.isCatalogPanelOpen(context, true))
     }
 }

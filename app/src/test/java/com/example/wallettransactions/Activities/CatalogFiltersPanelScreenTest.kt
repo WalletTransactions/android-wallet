@@ -47,6 +47,9 @@ class CatalogFiltersPanelScreenTest {
         resetSingleton()
         context = ApplicationProvider.getApplicationContext()
         context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().clear().commit()
+        // Запомненное состояние: обе панели свёрнуты (по умолчанию они развёрнуты).
+        AppSettings.setCatalogPanelOpen(context, true, false)
+        AppSettings.setCatalogPanelOpen(context, false, false)
         db = Singleton.instance.getWritableDatabase(context)
         db.execSQL("UPDATE icon SET image = x'00'") // картинки сида не влезают в CursorWindow Robolectric
         iconId = intQuery("SELECT _id FROM icon WHERE name = 'unknown'")
@@ -61,15 +64,29 @@ class CatalogFiltersPanelScreenTest {
     // ── панель и её исходное состояние ──────────────────────────────────────
 
     @Test
-    fun defaultSettings_panelCollapsed_searchAndButtonVisible() {
+    fun defaultSettings_panelExpanded_onBothTabs() {
+        context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().clear().commit()
         val a = openCatalog()
 
-        assertEquals(View.GONE, panel(a).visibility)
-        assertEquals(View.VISIBLE, a.findViewById<View>(R.id.btnFilters).visibility)
+        assertEquals(View.VISIBLE, panel(a).visibility)
+        assertEquals(a.getString(R.string.picker_filters_open), button(a).text.toString())
         assertEquals(View.VISIBLE, a.findViewById<View>(R.id.searchInput).visibility)
-        assertEquals(a.getString(R.string.picker_filters_closed), button(a).text.toString())
-        // Старых строк над списком нет: ни чипов типов, ни флажка — они внутри свёрнутой панели.
+        a.findViewById<View>(R.id.kindCategories).performClick()
+        assertEquals(View.VISIBLE, panel(a).visibility)
+    }
+
+    @Test
+    fun collapsedState_isRemembered_perTab() {
+        context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().clear().commit()
+        var a = openCatalog()
+        button(a).performClick() // сворачиваем «Кошельки»
         assertEquals(View.GONE, panel(a).visibility)
+
+        a = openCatalog()
+        assertEquals("«Кошельки» открылись свёрнутыми", View.GONE, panel(a).visibility)
+        assertEquals(a.getString(R.string.picker_filters_closed), button(a).text.toString())
+        a.findViewById<View>(R.id.kindCategories).performClick()
+        assertEquals("«Категории» не затронуты", View.VISIBLE, panel(a).visibility)
     }
 
     @Test
@@ -134,7 +151,7 @@ class CatalogFiltersPanelScreenTest {
     }
 
     @Test
-    fun manualCollapse_doesNotChangeSetting_reopenTakesSetting() {
+    fun manualCollapse_isRemembered_reopenKeepsIt() {
         AppSettings.setCatalogPanelOpen(context, false, true)
         var a = openCatalog()
         a.findViewById<View>(R.id.kindCategories).performClick()
@@ -142,11 +159,11 @@ class CatalogFiltersPanelScreenTest {
 
         button(a).performClick()
         assertEquals(View.GONE, panel(a).visibility)
-        assertTrue("настройка осталась включённой", AppSettings.isCatalogPanelOpen(context, false))
+        assertFalse("состояние запомнено", AppSettings.isCatalogPanelOpen(context, false))
 
         a = openCatalog()
         a.findViewById<View>(R.id.kindCategories).performClick()
-        assertEquals("новое открытие — снова по настройке", View.VISIBLE, panel(a).visibility)
+        assertEquals("новое открытие — последнее состояние", View.GONE, panel(a).visibility)
     }
 
     @Test
@@ -157,11 +174,11 @@ class CatalogFiltersPanelScreenTest {
         assertEquals(View.VISIBLE, panel(a).visibility)
 
         a.findViewById<View>(R.id.kindWallets).performClick()
-        assertEquals("у «Кошельков» своё состояние — по настройке", View.GONE, panel(a).visibility)
+        assertEquals("у «Кошельков» своё состояние", View.GONE, panel(a).visibility)
 
         a.findViewById<View>(R.id.kindCategories).performClick()
         assertEquals("«Категории» остались раскрытыми вручную", View.VISIBLE, panel(a).visibility)
-        assertFalse("настройка не менялась", AppSettings.isCatalogPanelOpen(context, false))
+        assertTrue("состояние «Категорий» запомнено", AppSettings.isCatalogPanelOpen(context, false))
     }
 
     // ── фильтр вида категорий ───────────────────────────────────────────────

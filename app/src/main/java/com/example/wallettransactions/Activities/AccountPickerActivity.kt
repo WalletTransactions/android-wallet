@@ -94,9 +94,8 @@ class AccountPickerActivity : AppCompatActivity() {
     private val mFilter = CatalogFilter()
 
     /**
-     * Состояние панели «Фильтры» на каждой вкладке свое. Исходное берётся из настроек
-     * ([AppSettings.isCatalogPanelOpen]); кнопка «Фильтры» меняет только эти поля и в настройки
-     * не пишет.
+     * Состояние панели «Фильтры» на каждой вкладке свое. Исходное — последнее запомненное
+     * ([AppSettings.isCatalogPanelOpen], по умолчанию открыта); кнопка «Фильтры» его обновляет.
      */
     private var mWalletsPanelOpen = false
     private var mCategoriesPanelOpen = false
@@ -369,10 +368,11 @@ class AccountPickerActivity : AppCompatActivity() {
         applyFilters()
     }
 
-    /** Кнопка «Фильтры»: раскрывает или сворачивает панель текущей вкладки, настройку не трогает. */
+    /** Кнопка «Фильтры»: раскрывает или сворачивает панель текущей вкладки и запоминает состояние. */
     fun onToggleFiltersPanel(view: View) {
         if (mShowWallets) mWalletsPanelOpen = !mWalletsPanelOpen
         else mCategoriesPanelOpen = !mCategoriesPanelOpen
+        AppSettings.setCatalogPanelOpen(this, mShowWallets, if (mShowWallets) mWalletsPanelOpen else mCategoriesPanelOpen)
         paintKindChips()
     }
 

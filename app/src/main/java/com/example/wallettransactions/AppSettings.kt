@@ -185,13 +185,12 @@ object AppSettings {
 
     /**
      * Исходное состояние панели «Фильтры» справочника «Кошельки и категории» на вкладке
-     * «Кошельки» (`wallets`) или «Категории» (openspec catalog-filters-panel): развёрнута при
-     * открытии справочника или свёрнута. По умолчанию свёрнута. Читается при открытии экрана;
-     * кнопка «Фильтры» на самом экране настройку не меняет.
+     * «Кошельки» (`wallets`) или «Категории»: последнее состояние, запоминается при нажатии
+     * кнопки «Фильтры» и применяется при следующем открытии справочника. По умолчанию развёрнута.
      */
     @JvmStatic
     fun isCatalogPanelOpen(ctx: Context, wallets: Boolean): Boolean =
-        prefs(ctx).getBoolean(if (wallets) PREF_CATALOG_PANEL_WALLETS else PREF_CATALOG_PANEL_CATEGORIES, false)
+        prefs(ctx).getBoolean(if (wallets) PREF_CATALOG_PANEL_WALLETS else PREF_CATALOG_PANEL_CATEGORIES, true)
 
     @JvmStatic
     fun setCatalogPanelOpen(ctx: Context, wallets: Boolean, open: Boolean) {

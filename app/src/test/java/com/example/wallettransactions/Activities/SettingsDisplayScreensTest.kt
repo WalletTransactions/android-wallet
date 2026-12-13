@@ -38,8 +38,7 @@ class SettingsDisplayScreensTest {
         assertNull(a.findViewById<View>(R.id.rowDefaultTransfer))
         assertNull(a.findViewById<View>(R.id.rowDefaultCommission))
         assertNull(a.findViewById<View>(R.id.walletSortValue))
-        assertNull(a.findViewById<View>(R.id.switchCatalogPanelWallets))
-        assertNull(a.findViewById<View>(R.id.switchAccountAllTime))
+                assertNull(a.findViewById<View>(R.id.switchAccountAllTime))
 
         a.onOpenDisplay(a.findViewById(android.R.id.content))
         val next: Intent = shadowOf(a).nextStartedActivity
@@ -54,7 +53,7 @@ class SettingsDisplayScreensTest {
 
         assertNotNull(a.findViewById<View>(R.id.walletSortValue))
         assertNotNull(a.findViewById<View>(R.id.categorySortValue))
-        assertNotNull(a.findViewById<View>(R.id.switchCatalogPanelWallets))
+        assertNull("панель фильтров запоминается сама", a.findViewById<View>(a.resources.getIdentifier("switchCatalogPanelWallets", "id", a.packageName)))
         assertNotNull(a.findViewById<View>(R.id.switchAccountAllTime))
         assertNull("категории по умолчанию — на своём экране", a.findViewById<View>(R.id.rowDefaultCommission))
 
