@@ -15,14 +15,11 @@ import com.example.wallettransactions.R
 
 /**
  * Экран «Отображение», открывается из «Настроек». Здесь то, что влияет на показ данных:
- * порядок в экране выбора счетов (AppSettings.getPickerSort), исходное состояние панели
- * «Фильтры» справочника (openspec catalog-filters-panel), «Все операции по счёту»
+ * порядок в экране выбора счетов (AppSettings.getPickerSort), «Все операции по счёту»
  * (openspec rates-clear-and-similar-filter) и переход к «Категориям по умолчанию».
  */
 class DisplaySettingsActivity : AppCompatActivity() {
 
-    private lateinit var switchCatalogPanelWallets: FrameLayout
-    private lateinit var switchCatalogPanelCategories: FrameLayout
     private lateinit var switchAccountAllTime: FrameLayout
     private lateinit var walletSortValue: TextView
     private lateinit var categorySortValue: TextView
@@ -31,14 +28,10 @@ class DisplaySettingsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings_display)
 
-        switchCatalogPanelWallets = findViewById(R.id.switchCatalogPanelWallets)
-        switchCatalogPanelCategories = findViewById(R.id.switchCatalogPanelCategories)
         switchAccountAllTime = findViewById(R.id.switchAccountAllTime)
         walletSortValue = findViewById(R.id.walletSortValue)
         categorySortValue = findViewById(R.id.categorySortValue)
 
-        applySwitchState(switchCatalogPanelWallets, AppSettings.isCatalogPanelOpen(this, true))
-        applySwitchState(switchCatalogPanelCategories, AppSettings.isCatalogPanelOpen(this, false))
         applySwitchState(switchAccountAllTime, AppSettings.isAccountFilterAllTime(this))
         paintSortValues()
     }
@@ -49,16 +42,6 @@ class DisplaySettingsActivity : AppCompatActivity() {
 
     fun onOpenDefaultCategories(view: View) {
         startActivity(Intent(this, DefaultCategoriesActivity::class.java))
-    }
-
-    /** Исходное состояние панели «Фильтры» справочника: читается при его открытии
-     *  (openspec catalog-filters-panel); кнопка на самом экране сюда не пишет. */
-    fun onToggleCatalogPanelWallets(view: View) {
-        AppSettings.setCatalogPanelOpen(this, true, toggleSwitch(switchCatalogPanelWallets))
-    }
-
-    fun onToggleCatalogPanelCategories(view: View) {
-        AppSettings.setCatalogPanelOpen(this, false, toggleSwitch(switchCatalogPanelCategories))
     }
 
     /** «Все операции по счёту» (openspec rates-clear-and-similar-filter): читается при нажатии
