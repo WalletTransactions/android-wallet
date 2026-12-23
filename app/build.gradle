@@ -82,6 +82,9 @@ android {
     testOptions {
         unitTests {
             includeAndroidResources = true
+            // Больше тысячи тестов Robolectric идут в одном процессе: 512 МБ по умолчанию
+            // не хватает, под конец прогона падают случайные тесты (OutOfMemoryError).
+            all { maxHeapSize = '1g' }
         }
     }
 }
