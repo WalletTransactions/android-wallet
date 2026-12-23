@@ -7,6 +7,7 @@ import android.os.Looper
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
@@ -96,6 +97,9 @@ class DocsAssistantActivity : AppCompatActivity() {
     fun onAsk(view: View) {
         val question = editQuestion.text.toString().trim()
         if (loading || question.isEmpty()) return
+        // Иначе клавиатура закрывает растущий ответ, а в альбомной ориентации — весь экран.
+        getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(editQuestion.windowToken, 0)
+        editQuestion.clearFocus()
         setLoading(true)
         val app: Context = applicationContext
         val live = LiveText()
@@ -104,9 +108,9 @@ class DocsAssistantActivity : AppCompatActivity() {
             var error: String? = null
             val session = refreshSession(app)
             if (session == AiApiClient.SessionState.NO_SESSION || session == AiApiClient.SessionState.NEEDS_RELINK) {
-                error = app.getString(R.string.docs_err_relogin)
+                error = getString(R.string.docs_err_relogin)
             } else if (session == AiApiClient.SessionState.NETWORK_ERROR) {
-                error = app.getString(R.string.docs_err_network)
+                error = getString(R.string.docs_err_network)
             } else {
                 try {
                     val api = createClient(app)
@@ -114,7 +118,7 @@ class DocsAssistantActivity : AppCompatActivity() {
                     if (isDestroyed) api.cancel() // закрыли, пока обновлялась сессия
                     answer = api.ask(question, live::append)
                 } catch (e: Exception) {
-                    error = errorText(app, e)
+                    error = errorText(this, e)
                 }
             }
             val result = answer

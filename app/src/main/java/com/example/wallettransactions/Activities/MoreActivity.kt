@@ -69,23 +69,24 @@ class MoreActivity : BaseTabActivity() {
         setAiRow(false, getString(R.string.more_ai_checking))
         val app = applicationContext
         Thread {
+            // Тексты — из Activity: applicationContext до Android 13 не знает языка, выбранного в приложении.
             var reason: String
             var ok = false
             val session = AiApiClient.refreshSession(app)
             if (session == AiApiClient.SessionState.NO_SESSION || session == AiApiClient.SessionState.NEEDS_RELINK) {
-                reason = app.getString(R.string.more_ai_sign_in)
+                reason = getString(R.string.more_ai_sign_in)
             } else if (session == AiApiClient.SessionState.NETWORK_ERROR) {
-                reason = app.getString(R.string.more_ai_no_server)
+                reason = getString(R.string.more_ai_no_server)
             } else {
                 try {
                     ok = AiApiClient.create(app).status().canParseExpense()
-                    reason = app.getString(if (ok) R.string.more_ai_available else R.string.more_ai_off)
+                    reason = getString(if (ok) R.string.more_ai_available else R.string.more_ai_off)
                 } catch (e: AiApiClient.HttpError) {
-                    reason = app.getString(if (e.code == 401) R.string.more_ai_sign_in else R.string.more_ai_off)
+                    reason = getString(if (e.code == 401) R.string.more_ai_sign_in else R.string.more_ai_off)
                 } catch (e: IOException) {
-                    reason = app.getString(R.string.more_ai_no_server)
+                    reason = getString(R.string.more_ai_no_server)
                 } catch (e: JSONException) {
-                    reason = app.getString(R.string.more_ai_off)
+                    reason = getString(R.string.more_ai_off)
                 }
             }
             val available = ok
