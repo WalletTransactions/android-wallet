@@ -5,6 +5,8 @@ import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import com.example.wallettransactions.R
 import com.example.wallettransactions.sync.AiApiClient
 import com.example.wallettransactions.sync.DocsApiClient
@@ -129,5 +131,21 @@ class DocsAssistantScreenTest {
         assertEquals(1, http.connectionPool.connectionCount())
         controller.pause().stop().destroy()
         waitFor("соединение закрыто") { http.connectionPool.connectionCount() == 0 }
+    }
+
+    /** Язык, выбранный в приложении, до Android 13 знает только Activity, а не applicationContext. */
+    @Test
+    @Config(sdk = [28])
+    fun errorUsesLanguageChosenInApp() {
+        AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en"))
+        try {
+            controller = Robolectric.buildActivity(DocsAssistantActivity::class.java).setup()
+            server.enqueue(MockResponse().setResponseCode(503).setBody("{}"))
+            askQuestion()
+            waitFor("ошибка") { shown(R.id.tvError) }
+            assertEquals("Answer service unavailable", text(R.id.tvError))
+        } finally {
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
+        }
     }
 }
