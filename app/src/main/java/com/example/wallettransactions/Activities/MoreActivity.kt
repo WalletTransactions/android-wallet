@@ -1,12 +1,15 @@
 package com.example.wallettransactions.Activities
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
 import android.widget.Toast
+
+import androidx.annotation.VisibleForTesting
 
 import com.example.wallettransactions.AppSettings
 import com.example.wallettransactions.R
@@ -34,7 +37,7 @@ import java.io.IOException
 class MoreActivity : BaseTabActivity() {
 
     /** ИИ уже подтверждён сервером — на время жизни экрана повторно не спрашиваем. */
-    private var aiAvailable = false
+    private var ai: AiApiClient.AiStatus? = null
 
     /** Раздел «Вопрос по приложению» подтверждён сервером (`200` на статусе) — повторно не спрашиваем. */
     private var docsAvailable = false
@@ -49,8 +52,6 @@ class MoreActivity : BaseTabActivity() {
         super.onResume()
         findViewById<View>(R.id.rowReadOnly).visibility =
             if (ReadOnlyMode.isActive(this)) View.VISIBLE else View.GONE
-        // ИИ-черновик пишет операции — читателю строки нет (reader-read-only-mode).
-        ReadOnlyMode.applyVisibility(this, findViewById(R.id.rowAi))
         refreshAiRow()
         refreshDocsRow()
     }
@@ -60,27 +61,35 @@ class MoreActivity : BaseTabActivity() {
      * `GET /api/ai/status` в фоне (spec ai-expense-entry, «Пункт «ИИ» в «Ещё»»).
      */
     private fun refreshAiRow() {
-        if (!AiApiClient.hasSession(this)) {
-            aiAvailable = false
+        showAiCard()
+        if (!hasSession(this)) {
+            ai = null
+            showAiCard()
             setAiRow(false, getString(R.string.more_ai_sign_in))
             return
         }
-        if (aiAvailable) return
+        if (ai != null) return
         setAiRow(false, getString(R.string.more_ai_checking))
         val app = applicationContext
         Thread {
             // Тексты — из Activity: applicationContext до Android 13 не знает языка, выбранного в приложении.
             var reason: String
-            var ok = false
-            val session = AiApiClient.refreshSession(app)
+            var status: AiApiClient.AiStatus? = null
+            val session = refreshSession(app)
             if (session == AiApiClient.SessionState.NO_SESSION || session == AiApiClient.SessionState.NEEDS_RELINK) {
                 reason = getString(R.string.more_ai_sign_in)
             } else if (session == AiApiClient.SessionState.NETWORK_ERROR) {
                 reason = getString(R.string.more_ai_no_server)
             } else {
                 try {
-                    ok = AiApiClient.create(app).status().canParseExpense()
-                    reason = getString(if (ok) R.string.more_ai_available else R.string.more_ai_off)
+                    status = aiStatus(app).takeIf { it.canChat() || it.canParseExpense() }
+                    reason = getString(
+                        when {
+                            status == null -> R.string.more_ai_off
+                            status.canChat() -> R.string.more_ai_chat
+                            else -> R.string.more_ai_available
+                        }
+                    )
                 } catch (e: AiApiClient.HttpError) {
                     reason = getString(if (e.code == 401) R.string.more_ai_sign_in else R.string.more_ai_off)
                 } catch (e: IOException) {
@@ -89,14 +98,21 @@ class MoreActivity : BaseTabActivity() {
                     reason = getString(R.string.more_ai_off)
                 }
             }
-            val available = ok
+            val available = status
             val hint = reason
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
-                aiAvailable = available
-                setAiRow(available, hint)
+                ai = available
+                showAiCard()
+                setAiRow(available != null, hint)
             }
         }.start()
+    }
+
+    /** Читатель может только спрашивать: пункт ему виден, лишь когда сервер объявил чат. */
+    private fun showAiCard() {
+        val visible = !ReadOnlyMode.isActive(this) || ai?.canChat() == true
+        findViewById<View>(R.id.rowAiCard).visibility = if (visible) View.VISIBLE else View.GONE
     }
 
     private fun setAiRow(enabled: Boolean, hint: String) {
@@ -112,7 +128,7 @@ class MoreActivity : BaseTabActivity() {
      * без сообщений. Запрос в фоне — открытие экрана не ждёт (openspec docs-assistant, D1).
      */
     private fun refreshDocsRow() {
-        if (!AiApiClient.hasSession(this)) {
+        if (!hasSession(this)) {
             docsAvailable = false
             setDocsRow(false)
             return
@@ -121,7 +137,7 @@ class MoreActivity : BaseTabActivity() {
         val app = applicationContext
         Thread {
             var visible = false
-            if (AiApiClient.refreshSession(app) == AiApiClient.SessionState.OK) {
+            if (refreshSession(app) == AiApiClient.SessionState.OK) {
                 try {
                     visible = DocsApiClient.isVisibleFor(DocsApiClient.create(app).status())
                 } catch (e: IOException) {
@@ -146,7 +162,11 @@ class MoreActivity : BaseTabActivity() {
     }
 
     fun onMoreAi(view: View) {
-        startActivity(Intent(this, AiActivity::class.java))
+        val status = ai ?: return
+        startActivity(
+            if (status.canChat()) ChatActivity.intent(this, status.canParseExpense(), status.canImportStatement())
+            else Intent(this, AiActivity::class.java)
+        )
     }
 
     override fun reloadTabData() {
@@ -199,5 +219,17 @@ class MoreActivity : BaseTabActivity() {
      *  ([SettingsActivity.onImportFile]). */
     fun onMoreSettings(view: View) {
         startActivity(Intent(this, SettingsActivity::class.java))
+    }
+
+    companion object {
+        /** Подменяются в тестах: хранилище токенов требует Android Keystore. */
+        @VisibleForTesting
+        internal var hasSession: (Context) -> Boolean = { AiApiClient.hasSession(it) }
+
+        @VisibleForTesting
+        internal var refreshSession: (Context) -> AiApiClient.SessionState = { AiApiClient.refreshSession(it) }
+
+        @VisibleForTesting
+        internal var aiStatus: (Context) -> AiApiClient.AiStatus = { AiApiClient.create(it).status() }
     }
 }

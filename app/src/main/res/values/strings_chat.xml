@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English: «Ask» screen (openspec add-ai-chat). -->
+<resources>
+    <string name="chat_title">Ask</string>
+    <string name="chat_ask">Ask</string>
+    <string name="chat_new_dialog">New chat</string>
+    <string name="chat_empty">Ask about expenses, income and balances: “how much for the nanny in October?”, “compare groceries with last month”.</string>
+    <string name="chat_hint_input">Your question…</string>
+    <string name="chat_expense">Add an expense</string>
+    <string name="chat_statement">Import a statement</string>
+    <string name="chat_thinking">Thinking…</string>
+    <string name="chat_reading_data">Looking at the data…</string>
+    <string name="chat_too_long">The question is over 1000 bytes — shorten it.</string>
+    <string name="chat_provider_unavailable">The selected AI is unavailable right now. You can change it with the /ai command in the Telegram bot.</string>
+    <string name="chat_off">AI is turned off right now.</string>
+    <string name="chat_busy">AI is busy, try again in a minute.</string>
+    <string name="chat_no_data">Couldn\'t get the wallet data, try again later.</string>
+    <string name="chat_refused">AI declined to answer this question.</string>
+    <string name="chat_failed">AI couldn\'t answer, try again later.</string>
+    <string name="chat_no_network">Couldn\'t reach AI, check your connection.</string>
+    <string name="chat_timeout">AI didn\'t answer in time, try again later.</string>
+    <string name="chat_stale">More than 30 minutes have passed — AI doesn\'t remember the questions above.</string>
+    <string name="chat_unsynced">The latest operations aren\'t on the server yet — the answer may miss them.</string>
+    <string name="more_ai_chat">Questions about your money</string>
+</resources>

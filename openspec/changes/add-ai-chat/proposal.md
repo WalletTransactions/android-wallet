@@ -17,6 +17,7 @@
 
 ### Modified Capabilities
 - `ai-expense-entry`: пункт «ИИ» в «Ещё» открывает чат, если сервер его объявил, иначе прежний экран.
+- `user-guide`: справка ведёт к трате словами и к выписке через новые кнопки и рассказывает про «Спросить».
 
 ## Impact
 - Новые экран и хранилище диалога, `sync/AiApiClient.kt`, `Activities/MoreActivity.kt`, строки RU/EN, `docs/ARCHITECTURE.md`.

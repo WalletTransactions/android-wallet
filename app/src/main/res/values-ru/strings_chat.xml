@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Русский: экран «Спросить» (openspec add-ai-chat). -->
+<resources>
+    <string name="chat_title">Спросить</string>
+    <string name="chat_ask">Спросить</string>
+    <string name="chat_new_dialog">Новый диалог</string>
+    <string name="chat_empty">Спросите про траты, доходы и балансы: «сколько за няню в октябре?», «сравни продукты с прошлым месяцем».</string>
+    <string name="chat_hint_input">Ваш вопрос…</string>
+    <string name="chat_expense">Записать трату</string>
+    <string name="chat_statement">Импорт выписки</string>
+    <string name="chat_thinking">Думаю…</string>
+    <string name="chat_reading_data">Смотрю данные…</string>
+    <string name="chat_too_long">Вопрос длиннее 1000 байт — сократите его.</string>
+    <string name="chat_provider_unavailable">Выбранный ИИ сейчас недоступен. Сменить его можно командой /ai в Telegram-боте.</string>
+    <string name="chat_off">ИИ сейчас выключен.</string>
+    <string name="chat_busy">ИИ занят, попробуйте через минуту.</string>
+    <string name="chat_no_data">Не удалось получить данные кошелька, попробуйте позже.</string>
+    <string name="chat_refused">ИИ не стал отвечать на этот вопрос.</string>
+    <string name="chat_failed">ИИ не смог ответить, попробуйте позже.</string>
+    <string name="chat_no_network">Не удалось связаться с ИИ, проверьте соединение.</string>
+    <string name="chat_timeout">ИИ не успел ответить, попробуйте позже.</string>
+    <string name="chat_stale">Прошло больше 30 минут — ИИ не помнит вопросы выше.</string>
+    <string name="chat_unsynced">Последние операции ещё не на сервере — ответ может их не учесть.</string>
+    <string name="more_ai_chat">Вопросы о деньгах</string>
+</resources>

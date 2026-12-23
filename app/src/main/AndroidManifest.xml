@@ -236,6 +236,13 @@
                 android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
                 android:exported="false"/>
 
+        <activity android:name=".Activities.ChatActivity"
+                android:theme="@style/AppTheme.NoActionBar"
+                android:label="Кошелёк"
+                android:windowSoftInputMode="adjustResize"
+                android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+                android:exported="false"/>
+
         <activity android:name=".Activities.AiActivity"
                 android:launchMode="singleTop"
                 android:theme="@style/AppTheme.NoActionBar"

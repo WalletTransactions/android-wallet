@@ -23,6 +23,7 @@ import androidx.credentials.exceptions.GetCredentialException
 
 import com.example.wallettransactions.AppSettings
 import com.example.wallettransactions.R
+import com.example.wallettransactions.ai.ChatSession
 import com.example.wallettransactions.TokenStore
 import com.example.wallettransactions.security.AppLock
 import com.example.wallettransactions.sync.NetworkErrors
@@ -477,6 +478,7 @@ class SyncLinkActivity : AppCompatActivity() {
         AppSettings.rememberSuccessfulServerUrl(this, AppSettings.getServerBaseUrl(this))
         if (email != previousEmail) {
             AppSettings.resetSyncCursors(this)
+            ChatSession.forget()
         }
         showResult(getString(R.string.link_done, email))
         Handler(Looper.getMainLooper()).postDelayed({ finish() }, 1200)
