@@ -3,6 +3,7 @@ package com.example.wallettransactions.sync
 import android.content.Context
 import com.example.wallettransactions.AppSettings
 import com.example.wallettransactions.TokenStore
+import okhttp3.Call
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -61,18 +62,57 @@ class DocsApiClient internal constructor(
         }
     }
 
-    /** `POST /api/docs/ask`: один вопрос — один ответ. Не-2xx — [AiApiClient.HttpError]. */
+    @Volatile
+    private var cancelled = false
+
+    @Volatile
+    private var asking: Call? = null
+
+    /**
+     * `POST /api/docs/ask`: один вопрос — один ответ. Не-2xx — [AiApiClient.HttpError].
+     *
+     * Ответ просим потоком: [onDelta] получает куски текста на потоке вызова, а
+     * окончательный текст с источниками — в возвращённом [Answer]. Сервер вправе
+     * ответить целиком (`application/json`) — вид решает `Content-Type`.
+     */
+    @JvmOverloads
     @Throws(IOException::class, JSONException::class)
-    fun ask(question: String?): Answer {
+    fun ask(question: String?, onDelta: ((String) -> Unit)? = null): Answer {
         val payload = JSONObject().put("question", question)
         val req = request("api/docs/ask")
+            .header("Accept", "text/event-stream")
             .post(payload.toString().toRequestBody(JSON)).build()
-        http.newCall(req).execute().use { response ->
-            val body = response.body?.string() ?: ""
-            if (!response.isSuccessful) {
-                throw AiApiClient.HttpError("POST /api/docs/ask", response.code, errorOf(body), "")
+        val call = http.newCall(req)
+        asking = call
+        if (cancelled) call.cancel() // [cancel] успел раньше
+        call.execute().use { response ->
+            val body = response.body
+            if (response.isSuccessful && body != null && body.contentType()?.subtype == "event-stream") {
+                return readStream(SseReader(body.source()), onDelta)
             }
-            return parseAnswer(body)
+            val text = body?.string() ?: ""
+            if (!response.isSuccessful) {
+                throw AiApiClient.HttpError("POST /api/docs/ask", response.code, errorOf(text), "")
+            }
+            return parseAnswer(text)
+        }
+    }
+
+    /** Закрывает соединение вопроса с любого потока; сервер прекращает генерацию. */
+    fun cancel() {
+        cancelled = true
+        asking?.cancel()
+    }
+
+    private fun readStream(events: SseReader, onDelta: ((String) -> Unit)?): Answer {
+        while (true) {
+            // Без `done` ответ не закончен — это обрыв, а не короткий ответ.
+            val event = events.next() ?: throw IOException("docs answer stream ended early")
+            when (event.type) {
+                "delta" -> onDelta?.invoke(JSONObject(event.data).optString("text", ""))
+                "done" -> return parseAnswer(event.data)
+                "error" -> throw AiApiClient.HttpError("POST /api/docs/ask stream", 503, errorOf(event.data), "")
+            }
         }
     }
 
@@ -84,7 +124,7 @@ class DocsApiClient internal constructor(
     companion object {
         private val JSON = "application/json; charset=utf-8".toMediaType()
 
-        /** Ответ ИИ-помощника ждёт LLM — чтение дольше обычного. */
+        /** Ответ ИИ-помощника ждёт LLM — чтение дольше обычного; у потока — между кусками. */
         private const val READ_TIMEOUT_SECS = 60L
 
         /** Клиент на общем [HttpClients]; токен — уже свежий ([AiApiClient.refreshSession]). */
