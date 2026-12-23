@@ -107,7 +107,7 @@
                             </LinearLayout>
                         </LinearLayout>
 
-                        <!-- Трата своими словами через wallet-ai (AiActivity). Активен, только если
+                        <!-- ИИ: чат (ChatActivity), а без него на сервере — разбор траты (AiActivity). Активен, только если
                              есть вход в аккаунт и сервер говорит, что ИИ включён (MoreActivity.refreshAiRow);
                              иначе неактивен, причина — подписью. -->
                         <LinearLayout

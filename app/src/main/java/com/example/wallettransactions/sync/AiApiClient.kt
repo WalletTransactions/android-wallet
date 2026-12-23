@@ -6,10 +6,12 @@ import com.example.wallettransactions.AppSettings
 import com.example.wallettransactions.TokenStore
 import com.example.wallettransactions.ai.ParseExpenseResult
 import com.example.wallettransactions.ai.StatementImport
+import okhttp3.Call
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -51,6 +53,18 @@ class AiApiClient internal constructor(
         @JvmField val features: List<String>
     ) {
         fun canParseExpense(): Boolean = enabled && features.contains("parse_expense")
+        fun canImportStatement(): Boolean = enabled && features.contains("statement_import")
+        fun canChat(): Boolean = enabled && features.contains("chat")
+    }
+
+    /** Снимок задания `chat`: [text] и [provider] — из `ChatResult`, есть только у `done`. */
+    class ChatJob internal constructor(
+        @JvmField val status: String,
+        @JvmField val failure: String?,
+        @JvmField val text: String?,
+        @JvmField val provider: String?
+    ) {
+        fun isPending(): Boolean = "queued" == status || "running" == status
     }
 
     /** Снимок задания (`Job` в openapi). */
@@ -119,6 +133,77 @@ class AiApiClient internal constructor(
         http.newCall(req).execute().use { response ->
             Log.i(TAG, "job $id cancel: HTTP " + response.code)
         }
+    }
+
+    // ── Чат (openspec add-ai-chat) ────────────────────────────────────────────
+    // В logcat — только id задания и статусы: вопрос и ответ — данные пользователя.
+
+    @Volatile
+    private var chatCall: Call? = null
+
+    /** Задание `chat`; возвращает его id. */
+    @Throws(IOException::class, JSONException::class)
+    fun createChatJob(text: String, conversationId: String, now: LocalDateTime, idempotencyKey: String): String {
+        val payload = JSONObject()
+            .put("kind", "chat")
+            .put("idempotency_key", idempotencyKey)
+            .put(
+                "input", JSONObject()
+                    .put("text", text)
+                    .put("conversation_id", conversationId)
+                    .put("now", JSONObject().put("date", now.format(DATE)).put("time", now.format(TIME)))
+            )
+        val json = call(
+            "POST /api/ai/jobs",
+            request("api/ai/jobs").post(payload.toString().toRequestBody(JSON)).build()
+        )
+        val id = json.getString("job_id")
+        Log.i(TAG, "chat job " + id + " created: " + json.optString("status", ""))
+        return id
+    }
+
+    /**
+     * Поток событий задания: [onEvent] на потоке вызова, возврат — сервер закрыл поток.
+     * [lastEventId] — продолжить после этого события; [limitMs] — предел на весь поток.
+     */
+    @Throws(IOException::class)
+    fun chatEvents(id: String, lastEventId: String, limitMs: Long, onEvent: (SseReader.Event) -> Unit) {
+        val req = request("api/ai/jobs/$id/events").header("Accept", "text/event-stream")
+        if (lastEventId.isNotEmpty()) req.header("Last-Event-ID", lastEventId)
+        val stream = http.newBuilder()
+            .readTimeout(STREAM_SILENCE_SECS, TimeUnit.SECONDS)
+            .callTimeout(limitMs, TimeUnit.MILLISECONDS)
+            .build()
+        chatExecute(stream.newCall(req.get().build())).use { response ->
+            if (!response.isSuccessful) throw HttpError("GET /api/ai/jobs/{id}/events", response.code, "", "")
+            val events = SseReader(response.body!!.source())
+            while (true) onEvent(events.next() ?: return)
+        }
+    }
+
+    /** Итог задания `chat`; [waitSecs] — long-poll, 0 — ответить сразу. */
+    @Throws(IOException::class, JSONException::class)
+    fun getChatJob(id: String, waitSecs: Int): ChatJob {
+        val json = chatExecute(http.newCall(request("api/ai/jobs/$id?wait=$waitSecs").get().build())).use {
+            read("GET /api/ai/jobs/{id}", it)
+        }
+        val result = json.optJSONObject("result")
+        val job = ChatJob(
+            json.optString("status", ""), if (json.isNull("failure")) null else json.optString("failure"),
+            result?.optString("text", ""), result?.optString("provider", "")
+        )
+        Log.i(TAG, "chat job " + id + ": " + job.status)
+        return job
+    }
+
+    /** Обрывает чтение потока или long-poll чата; задание на сервере продолжается. */
+    fun abortChat() {
+        chatCall?.cancel()
+    }
+
+    private fun chatExecute(call: Call): Response {
+        chatCall = call
+        return call.execute()
     }
 
     // ── Импорт выписки (openspec add-ai-statement-import) ─────────────────────
@@ -203,18 +288,21 @@ class AiApiClient internal constructor(
 
     @Throws(IOException::class, JSONException::class)
     private fun call(what: String, req: Request): JSONObject {
-        http.newCall(req).execute().use { response ->
-            val body = response.body?.string() ?: ""
-            val json = if (body.isEmpty()) JSONObject() else parseOrEmpty(body)
-            if (!response.isSuccessful) {
-                throw HttpError(
-                    what, response.code, json.optString("error", ""),
-                    json.optString("import_id", "")
-                )
-            }
-            if (body.isEmpty()) throw JSONException("$what: empty response")
-            return JSONObject(body)
+        http.newCall(req).execute().use { response -> return read(what, response) }
+    }
+
+    @Throws(IOException::class, JSONException::class)
+    private fun read(what: String, response: Response): JSONObject {
+        val body = response.body?.string() ?: ""
+        val json = if (body.isEmpty()) JSONObject() else parseOrEmpty(body)
+        if (!response.isSuccessful) {
+            throw HttpError(
+                what, response.code, json.optString("error", ""),
+                json.optString("import_id", "")
+            )
         }
+        if (body.isEmpty()) throw JSONException("$what: empty response")
+        return JSONObject(body)
     }
 
     companion object {
@@ -225,6 +313,9 @@ class AiApiClient internal constructor(
 
         /** Long-poll сервера — до 25 с; чтение должно ждать дольше. */
         const val WAIT_SECS = 25
+
+        /** Поток чата молчит не дольше 15 с (`: ping`); больше этого — соединение мертво. */
+        private const val STREAM_SILENCE_SECS = 45L
 
         /** Клиент на общем [HttpClients] с чтением дольше long-poll. Токен — уже свежий, см. [refreshSession]. */
         @JvmStatic

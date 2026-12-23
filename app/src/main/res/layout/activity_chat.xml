@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Экран «Спросить» (ChatActivity): лента диалога о кошельке, под ней другие функции
+  ИИ и поле вопроса. Поведение — openspec add-ai-chat, spec ai-chat.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/colorBackground">
+
+    <LinearLayout
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingLeft="14dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="6dp">
+
+        <ImageButton
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_pill_secondary"
+            android:src="@drawable/ic_nav_back"
+            android:onClick="btnUp"/>
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="12dp"
+            android:text="@string/chat_title"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:fontFamily="@font/caprasimo"
+            android:textColor="@color/colorTextPrimary"/>
+
+        <TextView
+            android:id="@+id/btnNewDialog"
+            style="@style/ChatPill"
+            android:layout_marginEnd="14dp"
+            android:text="@string/chat_new_dialog"
+            android:onClick="onNewDialog"/>
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:paddingLeft="18dp"
+        android:paddingRight="18dp">
+
+        <TextView
+            android:id="@+id/tvHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:text="@string/chat_empty"
+            android:textSize="14.5sp"
+            android:textColor="@color/colorTextSecondary"/>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/feed"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:focusable="true"
+            android:focusableInTouchMode="true"/>
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingLeft="18dp"
+        android:paddingRight="18dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="12dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btnExpense"
+                style="@style/ChatPill"
+                android:layout_marginEnd="8dp"
+                android:text="@string/chat_expense"
+                android:onClick="onExpense"/>
+
+            <TextView
+                android:id="@+id/btnStatement"
+                style="@style/ChatPill"
+                android:text="@string/chat_statement"
+                android:onClick="onStatement"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <EditText
+                android:id="@+id/editQuestion"
+                style="@style/AiValue"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:maxLines="4"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:inputType="textMultiLine|textCapSentences"
+                android:hint="@string/chat_hint_input"/>
+
+            <ImageButton
+                android:id="@+id/btnMic"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_pill_secondary"
+                android:src="@android:drawable/ic_btn_speak_now"
+                android:contentDescription="@string/activity_ai_btn_mic_content_description"
+                android:onClick="onMic"/>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvError"
+            style="@style/AiWarning"
+            android:text="@string/chat_too_long"/>
+
+        <Button
+            android:id="@+id/btnAsk"
+            style="@style/AiButtonPrimary"
+            android:enabled="false"
+            android:text="@string/chat_ask"
+            android:onClick="onAsk"/>
+    </LinearLayout>
+</LinearLayout>

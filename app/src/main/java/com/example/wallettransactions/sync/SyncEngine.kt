@@ -12,6 +12,7 @@ import com.example.wallettransactions.Data.WalletContract
 import com.example.wallettransactions.Data.OwnIconNames
 import com.example.wallettransactions.Data.WalletDbHelper
 import com.example.wallettransactions.R
+import com.example.wallettransactions.ai.ChatSession
 import com.example.wallettransactions.Singleton
 import com.example.wallettransactions.Texts
 import org.json.JSONArray
@@ -1443,6 +1444,7 @@ internal object SyncEngine {
             val ledgerId = result.ledger.ledgerId
             if (ledgerId != null && ledgerId != AppSettings.getSyncLedgerId(ctx)) {
                 val knownBefore = AppSettings.getSyncLedgerId(ctx) != null
+                if (knownBefore) ChatSession.forget() // ответы были о другом кошельке
                 AppSettings.setSyncLedgerId(ctx, ledgerId)
                 // Роль принадлежит прежнему леджеру; новая придёт из этого же ответа ниже.
                 AppSettings.setSyncLedgerRole(ctx, null)
