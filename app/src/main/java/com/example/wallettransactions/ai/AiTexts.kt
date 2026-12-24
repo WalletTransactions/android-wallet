@@ -182,6 +182,8 @@ object AiTexts {
     fun statementRowState(kind: StatementRowState.Kind, duplicate: StatementDuplicates.Match?): String =
         when (kind) {
             StatementRowState.Kind.ADDED -> Texts.get(R.string.statement_row_added)
+            StatementRowState.Kind.IGNORED -> Texts.get(R.string.statement_row_ignored)
+            StatementRowState.Kind.NEEDS_TRANSFER -> Texts.get(R.string.statement_row_needs_transfer)
             StatementRowState.Kind.NOT_FOR_WRITE -> Texts.get(R.string.statement_row_not_for_write)
             StatementRowState.Kind.CHECK -> Texts.get(R.string.statement_row_check)
             StatementRowState.Kind.DUPLICATE ->

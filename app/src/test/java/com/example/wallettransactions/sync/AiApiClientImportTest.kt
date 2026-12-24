@@ -183,6 +183,22 @@ class AiApiClientImportTest {
     }
 
     @Test
+    fun patchTransferAndDecision_onlyOwnFields() {
+        nextBody = DETAIL.replace("\"dir\":\"transfer\"", "\"dir\":\"transfer\",\"flow\":\"in\",\"counter_wallet_uuid\":\"w-2\"")
+        val imp = client.patchImportRowTransfer("imp-1", "r-2", "w-2", "in")
+        assertEquals("in", imp.row("r-2")!!.flow)
+        assertEquals("w-2", imp.row("r-2")!!.counterWalletUuid)
+        client.patchImportRowDecision("imp-1", "r-2", "ignore")
+        val a = JSONObject(requestBodies[0]!!).getJSONArray("rows").getJSONObject(0)
+        assertEquals("w-2", a.getString("counter_wallet_uuid"))
+        assertEquals("in", a.getString("flow"))
+        assertEquals(3, a.length())
+        val b = JSONObject(requestBodies[1]!!).getJSONArray("rows").getJSONObject(0)
+        assertEquals("ignore", b.getString("decision"))
+        assertEquals(2, b.length())
+    }
+
+    @Test
     fun commitRows_sendsRowIds() {
         nextBody = DETAIL
         client.commitImportRows("imp-1", listOf("r-1", "r-3"))

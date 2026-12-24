@@ -95,10 +95,21 @@
     <string name="statement_dir_other">Not an expense — not saved</string>
     <string name="statement_row_source">Statement row: “%1$s”</string>
     <string name="statement_row_suggestion">AI suggests the category “%1$s”</string>
+    <string name="statement_row_ignored">Always skipped</string>
+    <string name="statement_row_needs_transfer">Set from and to</string>
+    <string name="statement_counter_missing">the second wallet isn\'t on the phone</string>
+    <string name="statement_counter_currency">the wallet is in another currency — open the row and enter the second amount</string>
+    <string name="statement_transfer_out">Transfer → %1$s</string>
+    <string name="statement_transfer_in">Transfer ← %1$s</string>
+    <string name="statement_transfer_no_flow">Transfer, direction unknown: %1$s</string>
+    <string name="statement_transfer_no_wallet">wallet not chosen</string>
+    <string name="statement_row_no_flow">The statement doesn\'t give the direction — check “From” and “To”</string>
+    <string name="statement_rule_ignore">Always skip</string>
+    <string name="statement_rule_return">Bring back</string>
     <string name="statement_write_title">Save ready ones</string>
     <plurals name="statement_write_question">
-        <item quantity="one">Save %d operation to the wallet? Rows marked “Needs a category”, “Check” and “Looks like it\'s already there” stay untouched.</item>
-        <item quantity="other">Save %d operations to the wallet? Rows marked “Needs a category”, “Check” and “Looks like it\'s already there” stay untouched.</item>
+        <item quantity="one">Save %d operation to the wallet? Rows marked “Needs a category”, “Set from and to”, “Check” and “Looks like it\'s already there” stay untouched.</item>
+        <item quantity="other">Save %d operations to the wallet? Rows marked “Needs a category”, “Set from and to”, “Check” and “Looks like it\'s already there” stay untouched.</item>
     </plurals>
     <string name="statement_write">Save</string>
     <string name="statement_written">Saved: %1$d</string>

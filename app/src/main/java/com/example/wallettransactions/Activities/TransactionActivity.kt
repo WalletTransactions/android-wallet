@@ -70,6 +70,12 @@ class TransactionActivity : AppCompatActivity(), TransactionFormHost {
          * курс её не переписывает. Только для новой операции; без них окно ведёт себя как прежде.
          */
         const val cAmountTo = "TransactionActivity.AmountTo"
+        /**
+         * `_id` кошелька, в валюте которого дана [cAmount] (строка выписки — кошелёк выписки;
+         * openspec statement-transfers). Перевод стал разновалютным, а этот кошелёк — получатель:
+         * сумма переходит в поле получателя, списание вводит пользователь.
+         */
+        const val cAmountWallet = "TransactionActivity.AmountWalletId"
         /** Комиссия дубля: `_id` категории, сумма и сторона списания (true — с получателя). */
         const val cCommissionAccount = "TransactionActivity.CommissionAccountId"
         const val cCommissionAmount = "TransactionActivity.CommissionAmount"

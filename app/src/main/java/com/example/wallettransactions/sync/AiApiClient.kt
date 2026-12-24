@@ -257,7 +257,26 @@ class AiApiClient internal constructor(
      */
     @Throws(IOException::class, JSONException::class)
     fun patchImportRowCategory(id: String, rowId: String?, categoryUuid: String?): StatementImport {
-        val row = JSONObject().put("row_id", rowId).put("category_uuid", categoryUuid)
+        return patchImportRow(id, JSONObject().put("row_id", rowId).put("category_uuid", categoryUuid))
+    }
+
+    /**
+     * `patchImportRows` — второй кошелёк и направление перевода: сервер запомнит
+     * правило и подставит кошелёк остальным похожим переводам.
+     */
+    @Throws(IOException::class, JSONException::class)
+    fun patchImportRowTransfer(id: String, rowId: String?, counterWalletUuid: String, flow: String): StatementImport =
+        patchImportRow(
+            id, JSONObject().put("row_id", rowId).put("counter_wallet_uuid", counterWalletUuid).put("flow", flow)
+        )
+
+    /** `patchImportRows` — «Всегда пропускать» (`ignore`) и «Вернуть» (`include`). */
+    @Throws(IOException::class, JSONException::class)
+    fun patchImportRowDecision(id: String, rowId: String?, decision: String): StatementImport =
+        patchImportRow(id, JSONObject().put("row_id", rowId).put("decision", decision))
+
+    @Throws(IOException::class, JSONException::class)
+    private fun patchImportRow(id: String, row: JSONObject): StatementImport {
         val payload = JSONObject().put("rows", JSONArray().put(row))
         val started = System.currentTimeMillis()
         val json = call(
