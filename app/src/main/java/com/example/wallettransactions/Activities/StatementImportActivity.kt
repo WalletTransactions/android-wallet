@@ -831,13 +831,9 @@ class StatementImportActivity : AppCompatActivity() {
         val incoming = r.isTransfer() && r.flow == StatementImport.FLOW_IN
         intent.putExtra(TransactionActivity.cFrom, if (incoming) other else importWalletId)
         intent.putExtra(TransactionActivity.cTo, if (incoming) importWalletId else other)
-        // Поступление из кошелька в другой валюте: сумма строки — у получателя, списание введёт пользователь.
-        if (incoming && other > 0 && !StatementTransfers.sameCurrency(
-                        Singleton.instance.getReadableDatabase(this), importWalletId.toLong(), other.toLong())) {
-            intent.putExtra(TransactionActivity.cAmountTo, r.amountValue())
-        } else {
-            intent.putExtra(TransactionActivity.cAmount, r.amountValue())
-        }
+        intent.putExtra(TransactionActivity.cAmount, r.amountValue())
+        // Сумма строки — в валюте кошелька выписки, на какой бы стороне перевода он ни оказался.
+        if (r.isTransfer()) intent.putExtra(TransactionActivity.cAmountWallet, importWalletId)
         val suggested = if (r.isExpense()) suggestedCategoryId(r) else 0
         if (suggested > 0) intent.putExtra(TransactionActivity.cPriorityCategoryIds, intArrayOf(suggested))
         intent.putExtra(TransactionActivity.cHint, rowHint(m))

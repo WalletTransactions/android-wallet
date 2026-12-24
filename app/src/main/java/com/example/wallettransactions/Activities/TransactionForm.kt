@@ -61,6 +61,7 @@ import com.example.wallettransactions.Activities.TransactionActivity.Companion.c
 import com.example.wallettransactions.Activities.TransactionActivity.Companion.cIsEdit
 import com.example.wallettransactions.Activities.TransactionActivity.Companion.cKind
 import com.example.wallettransactions.Activities.TransactionActivity.Companion.cAmountTo
+import com.example.wallettransactions.Activities.TransactionActivity.Companion.cAmountWallet
 import com.example.wallettransactions.Activities.TransactionActivity.Companion.cCommissionAccount
 import com.example.wallettransactions.Activities.TransactionActivity.Companion.cCommissionAmount
 import com.example.wallettransactions.Activities.TransactionActivity.Companion.cCommissionFromDest
@@ -112,6 +113,7 @@ class TransactionForm(private val host: Activity, private val callbacks: Transac
         private const val SNAP_COMMENT = "form.comment"
         private const val SNAP_AMOUNT_TO = "form.amountTo"
         private const val SNAP_AMOUNT_TO_EDITED = "form.amountToEdited"
+        private const val SNAP_AMOUNT_ON_TO = "form.amountOnTo"
         private const val SNAP_WHEN = "form.when"
         private const val SNAP_COMM_ON = "form.commOn"
         private const val SNAP_COMM_ACC = "form.commAcc"
@@ -228,6 +230,10 @@ class TransactionForm(private val host: Activity, private val callbacks: Transac
     private var mCurrencyPrecisionTo = 2
     private var mAmountToUserEdited = false
     private var mUpdatingAmountToProgrammatically = false
+    /** Кошелёк, в валюте которого дана сумма ([cAmountWallet]); 0 — не задан. */
+    private var mAmountWalletId = 0
+    /** Эта сумма сейчас стоит в поле получателя, а не в основном. */
+    private var mAmountOnTo = false
 
     // ── Комиссия за перевод: только UI, в базу пока не пишем (TODO_transfers.md) ─
     /** Блок комиссии — общий с формой шаблона (view_commission_block.xml). */
@@ -426,6 +432,8 @@ class TransactionForm(private val host: Activity, private val callbacks: Transac
         val amount = intent.getDoubleExtra(cAmount, 0.0)
         mAmount.setText(if (amount == 0.0) "" else com.example.wallettransactions.AdapterUtils.plainNumber(amount))
         mComment.setText(intent.getStringExtra(cComment))
+        mAmountWalletId = if (mIsEdit) 0 else intent.getIntExtra(cAmountWallet, 0)
+        mAmountOnTo = false
 
         // Экран получает одну проводку, а операция может состоять из нескольких.
         if (mIsEdit) loadLinkedParts() else applyDuplicateParts()
@@ -1477,6 +1485,7 @@ class TransactionForm(private val host: Activity, private val callbacks: Transac
 
     /** Показывает/скрывает второе поле суммы и подбирает под него точность/символ валюты. */
     private fun updateCrossCurrencyUI() {
+        keepAmountWithItsWallet()
         if (!isCrossCurrencyActive()) {
             // Только прячем: набранную вручную сумму не стираем, иначе она пропадала бы от
             // одного переключения вкладки. Скрытое поле никуда не идёт — ни в базу, ни в
@@ -1495,6 +1504,26 @@ class TransactionForm(private val host: Activity, private val callbacks: Transac
         mRowAmountTo.visibility = View.VISIBLE
 
         recomputeAmountTo()
+    }
+
+    /**
+     * Сумма с известным кошельком ([mAmountWalletId]) следует за ним: он получатель
+     * разновалютного перевода — она в поле получателя, иначе — в основном. Без этого
+     * 100 € из выписки стали бы списанием 100 £.
+     */
+    private fun keepAmountWithItsWallet() {
+        if (mAmountWalletId <= 0) return
+        val belongsToTarget = isCrossCurrencyActive() && mAccTo?.id == mAmountWalletId
+        if (belongsToTarget) mAmountToUserEdited = true // курс её не переписывает
+        if (belongsToTarget == mAmountOnTo) return
+        mAmountOnTo = belongsToTarget
+        if (belongsToTarget) {
+            setAmountToProgrammatically(mAmount.text.toString())
+            mAmount.setText("")
+        } else {
+            mAmount.setText(mEditAmountTo.text.toString())
+            setAmountToProgrammatically("")
+        }
     }
 
     /**
@@ -1647,6 +1676,7 @@ class TransactionForm(private val host: Activity, private val callbacks: Transac
         b.putString(SNAP_COMMENT, mComment.text.toString())
         b.putString(SNAP_AMOUNT_TO, mEditAmountTo.text.toString())
         b.putBoolean(SNAP_AMOUNT_TO_EDITED, mAmountToUserEdited)
+        b.putBoolean(SNAP_AMOUNT_ON_TO, mAmountOnTo)
         b.putLong(SNAP_WHEN, mCalDateTime.timeInMillis)
         b.putBoolean(SNAP_COMM_ON, mCommissionEnabled)
         b.putInt(SNAP_COMM_ACC, mAccCommission?.id ?: 0)
@@ -1662,6 +1692,7 @@ class TransactionForm(private val host: Activity, private val callbacks: Transac
         mAccTo = accountById(b.getInt(SNAP_TO))
         for (k in Kind.values()) mTopByKind[k] = accountById(b.getInt(SNAP_TOP + k.name))
 
+        mAmountOnTo = b.getBoolean(SNAP_AMOUNT_ON_TO)
         mAmount.setText(b.getString(SNAP_AMOUNT).orEmpty())
         mComment.setText(b.getString(SNAP_COMMENT).orEmpty())
         mCalDateTime.timeInMillis = b.getLong(SNAP_WHEN, mCalDateTime.timeInMillis)
