@@ -27,6 +27,7 @@ import java.time.LocalDate
 class StatementImportLogicTest {
 
     companion object {
+        private const val OTHER = "c-other-0000-4000-8000-000000000003"
         private val TODAY = LocalDate.of(2026, 10, 26)
 
         private fun progress(pausedSince: String?): StatementImport =
@@ -82,6 +83,7 @@ class StatementImportLogicTest {
         )
         walletId = wallet("Test Tinkoff", currencyId)
         otherWalletId = wallet("Test Cash", currencyId)
+        db.execSQL("UPDATE account SET uuid = '$OTHER' WHERE _id = $otherWalletId")
         taxiId = category("Test Такси", "c-taxi-0000-4000-8000-000000000001")
     }
 
@@ -158,6 +160,79 @@ class StatementImportLogicTest {
         assertEquals(same, StatementDuplicates.find(db, walletId, rows, listOf("r1"))["r1"]!!.operationId)
     }
 
+    // ── Переводы (openspec statement-transfers) ───────────────────────────────
+
+    @Test
+    fun transferDuplicates_sideCounterAndExpense() {
+        val op = operation(walletId, otherWalletId, "2026-10-12 08:00", 755.0, "t-1")
+        fun hit(flow: String?, counter: String?) = StatementDuplicates.find(
+            db, walletId, listOf(transfer("r", "755.00", flow, counter)), listOf("r")
+        )["r"]?.operationId
+        assertEquals(op, hit("out", null))
+        assertEquals(op, hit(null, null))
+        assertEquals(op, hit("out", OTHER))
+        assertNull(hit("in", null))
+        assertNull(hit("out", "c-third-0000-4000-8000-000000000009"))
+        // из выписки второго кошелька тот же перевод — поступление
+        val other = StatementDuplicates.find(db, otherWalletId, listOf(transfer("r", "755.00", "in", null)), listOf("r"))
+        assertEquals("Похоже, уже есть: 12.10 755,00 Test Tinkoff", AiTexts.statementDuplicate(other["r"]!!))
+    }
+
+    @Test
+    fun transferDuplicates_expenseOfSameAmountIsNotTransfer() {
+        operation(walletId, taxiId, "2026-10-12 08:00", 755.0, "e-1")
+        assertTrue(StatementDuplicates.find(db, walletId, listOf(transfer("r", "755.00", "out", null)), listOf("r")).isEmpty())
+    }
+
+    /** Разновалютный: сумма — у проводки своего кошелька, «свой импорт» узнаётся по главной. */
+    @Test
+    fun transferDuplicates_andSaved_throughBridge() {
+        val bridge = category("Test Bridge", "c-bridge-000-4000-8000-000000000002")
+        val main = operation(otherWalletId, bridge, "2026-10-12 08:00", 11700.0, "x-main")
+        val leg = operation(bridge, walletId, "2026-10-12 08:00", 100.0, "x-leg")
+        com.example.wallettransactions.Data.WalletDbCRUD.LinkOperations(
+            db, main, leg, com.example.wallettransactions.DataItems.Operations.OperationItem.LinkType.LEG
+        )
+        val r = listOf(transfer("r", "100.00", "in", OTHER))
+        assertEquals(leg, StatementDuplicates.find(db, walletId, r, listOf("r"))["r"]!!.operationId)
+        assertTrue(StatementDuplicates.find(db, walletId, r, listOf("r", "x-main")).isEmpty())
+
+        val saved = StatementTransfers.saved(db, main, walletId)!!
+        assertEquals(otherWalletId, saved.counterId)
+        assertEquals("in", saved.flow)
+        assertEquals("out", StatementTransfers.saved(db, main, otherWalletId)!!.flow)
+    }
+
+    @Test
+    fun saved_expenseOrForeignWallets_isNull() {
+        assertNull(StatementTransfers.saved(db, operation(walletId, taxiId, "2026-10-12 08:00", 1.0, "s-1"), walletId))
+        val op = operation(walletId, otherWalletId, "2026-10-12 08:00", 1.0, "s-2")
+        assertNull(StatementTransfers.saved(db, op, 9999))
+    }
+
+    @Test
+    fun transferStates_andReadiness() {
+        val r = transfer("r", "755.00", "in", OTHER)
+        assertEquals(Kind.WAITING, StatementRowState.of(r, false, null))
+        assertEquals(Kind.NEEDS_TRANSFER, StatementRowState.of(transfer("r", "1.00", null, OTHER), false, null))
+        assertEquals(Kind.NEEDS_TRANSFER, StatementRowState.of(transfer("r", "1.00", "out", null), false, null))
+        fun ready(row: StatementImport.Row) =
+            StatementRowState.readiness(db, row, Kind.WAITING, DraftReconciler.State.OK, TODAY, walletId)
+        assertTrue(ready(r).ready)
+        assertEquals(otherWalletId, ready(r).categoryId)
+        // категория вместо кошелька — не кошелёк
+        assertFalse(ready(transfer("r", "1.00", "in", "c-taxi-0000-4000-8000-000000000001")).ready)
+        db.execSQL("UPDATE account_operating SET currency_id = (SELECT max(_id) FROM currency WHERE _id <> currency_id) WHERE _id = $otherWalletId")
+        assertFalse(ready(r).ready)
+        assertEquals("кошелёк в другой валюте — откройте строку и введите вторую сумму", ready(r).reason)
+    }
+
+    private fun transfer(id: String, amount: String, flow: String?, counter: String?): StatementImport.Row =
+        StatementImport.Row(
+            id, if (flow == null || counter == null) "transfer" else "ready", ArrayList(), "2026-10-12", amount,
+            "transfer", "DESC", null, null, null, false, flow, counter
+        )
+
     // ── StatementRowState ─────────────────────────────────────────────────────
 
     @Test
@@ -170,7 +245,8 @@ class StatementImportLogicTest {
                 withDir(row("r", "income_transfer", "2026-10-12", "1.00", null), "income"), false, null
             )
         )
-        assertEquals(Kind.NOT_FOR_WRITE, StatementRowState.of(row("r", "ignored", "2026-10-12", "1.00", null), false, null))
+        assertEquals(Kind.IGNORED, StatementRowState.of(row("r", "ignored", "2026-10-12", "1.00", null), false, null))
+        assertEquals(Kind.NOT_FOR_WRITE, StatementRowState.of(row("r", "brand_new", "2026-10-12", "1.00", null), false, null))
         assertEquals(Kind.CHECK, StatementRowState.of(withCheck(ready, "amount_not_in_text"), false, dup))
         assertEquals(Kind.DUPLICATE, StatementRowState.of(ready, false, dup))
         assertEquals(Kind.NEEDS_CATEGORY, StatementRowState.of(row("r", "needs_category", "2026-10-12", "1.00", null), false, null))
@@ -225,6 +301,8 @@ class StatementImportLogicTest {
         assertEquals("Разбор на паузе: ИИ недоступен", AiTexts.statementProgress(progress("2026-10-24T10:00:00Z")))
         assertEquals("Добавлена", AiTexts.statementRowState(Kind.ADDED, null))
         assertEquals("Не для записи", AiTexts.statementRowState(Kind.NOT_FOR_WRITE, null))
+        assertEquals("Пропускается всегда", AiTexts.statementRowState(Kind.IGNORED, null))
+        assertEquals("Укажите, откуда и куда", AiTexts.statementRowState(Kind.NEEDS_TRANSFER, null))
         assertEquals("Проверить", AiTexts.statementRowState(Kind.CHECK, null))
         assertEquals("Нужна категория", AiTexts.statementRowState(Kind.NEEDS_CATEGORY, null))
         assertEquals("Ждёт", AiTexts.statementRowState(Kind.WAITING, null))

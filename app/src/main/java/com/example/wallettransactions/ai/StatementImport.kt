@@ -45,10 +45,16 @@ class StatementImport(
         @JvmField val suggestion: String?,
         /** `amount_not_in_text`, `date_not_in_text`, `currency_mismatch` или null. */
         @JvmField val check: String?,
-        @JvmField val committed: Boolean
+        @JvmField val committed: Boolean,
+        /** Направление перевода: `out` — с кошелька выписки, `in` — на него; null — неизвестно. */
+        @JvmField val flow: String? = null,
+        /** Второй кошелёк перевода (uuid сервера) — из правила или выбора пользователя. */
+        @JvmField val counterWalletUuid: String? = null
     ) {
 
         fun isExpense(): Boolean = "expense" == dir
+
+        fun isTransfer(): Boolean = "transfer" == dir
 
         /** Сумма числом; 0 — не разобралась. */
         fun amountValue(): Double =
@@ -82,7 +88,8 @@ class StatementImport(
                 return Row(
                     str(j, "row_id"), str(j, "group"), Collections.unmodifiableList(lines), str(j, "date"),
                     str(j, "amount"), str(j, "dir"), str(j, "description"), str(j, "category_uuid"),
-                    str(j, "suggestion"), str(j, "check"), j.optBoolean("committed", false)
+                    str(j, "suggestion"), str(j, "check"), j.optBoolean("committed", false),
+                    str(j, "flow"), str(j, "counter_wallet_uuid")
                 )
             }
         }
@@ -106,6 +113,9 @@ class StatementImport(
         const val READY = "ready"
         const val DONE = "done"
         const val FAILED = "failed"
+
+        const val FLOW_OUT = "out"
+        const val FLOW_IN = "in"
 
         @JvmStatic
         fun fromJson(j: JSONObject): StatementImport {

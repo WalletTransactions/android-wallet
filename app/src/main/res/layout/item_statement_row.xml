@@ -64,4 +64,16 @@
         android:layout_marginTop="6dp"
         android:textSize="13sp"
         android:textStyle="bold"/>
+
+    <!-- «Всегда пропускать» / «Вернуть» -->
+    <TextView
+        android:id="@+id/tvRowRule"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minHeight="40dp"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="-8dp"
+        android:background="?attr/selectableItemBackground"
+        android:textSize="13sp"
+        android:textColor="?attr/colorPrimary"/>
 </LinearLayout>

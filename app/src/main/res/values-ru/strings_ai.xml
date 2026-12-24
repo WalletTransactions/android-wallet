@@ -96,12 +96,23 @@
     <string name="statement_dir_other">Не расход — не записывается</string>
     <string name="statement_row_source">Строка выписки: «%1$s»</string>
     <string name="statement_row_suggestion">ИИ предлагает категорию «%1$s»</string>
+    <string name="statement_row_ignored">Пропускается всегда</string>
+    <string name="statement_row_needs_transfer">Укажите, откуда и куда</string>
+    <string name="statement_counter_missing">второго кошелька нет на телефоне</string>
+    <string name="statement_counter_currency">кошелёк в другой валюте — откройте строку и введите вторую сумму</string>
+    <string name="statement_transfer_out">Перевод → %1$s</string>
+    <string name="statement_transfer_in">Перевод ← %1$s</string>
+    <string name="statement_transfer_no_flow">Перевод, направление неизвестно: %1$s</string>
+    <string name="statement_transfer_no_wallet">кошелёк не выбран</string>
+    <string name="statement_row_no_flow">Направления в выписке нет — проверьте «Откуда» и «Куда»</string>
+    <string name="statement_rule_ignore">Всегда пропускать</string>
+    <string name="statement_rule_return">Вернуть</string>
     <string name="statement_write_title">Записать готовые</string>
     <plurals name="statement_write_question">
-        <item quantity="one">Записать %d операцию в кошелёк? Строки «Нужна категория», «Проверить» и «Похоже, уже есть» не тронутся.</item>
-        <item quantity="few">Записать %d операции в кошелёк? Строки «Нужна категория», «Проверить» и «Похоже, уже есть» не тронутся.</item>
-        <item quantity="many">Записать %d операций в кошелёк? Строки «Нужна категория», «Проверить» и «Похоже, уже есть» не тронутся.</item>
-        <item quantity="other">Записать %d операций в кошелёк? Строки «Нужна категория», «Проверить» и «Похоже, уже есть» не тронутся.</item>
+        <item quantity="one">Записать %d операцию в кошелёк? Строки «Нужна категория», «Укажите, откуда и куда», «Проверить» и «Похоже, уже есть» не тронутся.</item>
+        <item quantity="few">Записать %d операции в кошелёк? Строки «Нужна категория», «Укажите, откуда и куда», «Проверить» и «Похоже, уже есть» не тронутся.</item>
+        <item quantity="many">Записать %d операций в кошелёк? Строки «Нужна категория», «Укажите, откуда и куда», «Проверить» и «Похоже, уже есть» не тронутся.</item>
+        <item quantity="other">Записать %d операций в кошелёк? Строки «Нужна категория», «Укажите, откуда и куда», «Проверить» и «Похоже, уже есть» не тронутся.</item>
     </plurals>
     <string name="statement_write">Записать</string>
     <string name="statement_written">Записано: %1$d</string>

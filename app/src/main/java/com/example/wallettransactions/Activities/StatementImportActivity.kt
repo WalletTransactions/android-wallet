@@ -35,6 +35,7 @@ import com.example.wallettransactions.ai.StatementDuplicates
 import com.example.wallettransactions.ai.StatementImport
 import com.example.wallettransactions.ai.StatementRowState
 import com.example.wallettransactions.ai.StatementRowState.Kind
+import com.example.wallettransactions.ai.StatementTransfers
 import com.example.wallettransactions.sync.AiApiClient
 import com.example.wallettransactions.sync.SyncRunner
 
@@ -139,7 +140,7 @@ class StatementImportActivity : AppCompatActivity() {
             for (r in imp.rows) {
                 ids.add(r.rowId!!)
                 if (isAdded(db, r.rowId)) added.add(r.rowId)
-                else if (r.isExpense()) candidates.add(r)
+                else if (r.isExpense() || r.isTransfer()) candidates.add(r)
             }
             val dups: Map<String, StatementDuplicates.Match> = if (wallet.state == DraftReconciler.State.OK)
                 StatementDuplicates.find(db, wallet.id, candidates, ids)
@@ -150,8 +151,9 @@ class StatementImportActivity : AppCompatActivity() {
             for (r in imp.rows) {
                 val dup = dups[r.rowId]
                 val kind = StatementRowState.of(r, added.contains(r.rowId), dup)
-                out.add(RowModel(r, kind, dup, StatementRowState.readiness(db, r, kind, wallet.state, today),
-                        StatementRowState.category(db, r.categoryUuid)))
+                out.add(RowModel(r, kind, dup, StatementRowState.readiness(db, r, kind, wallet.state, today, wallet.id),
+                        if (r.isTransfer()) StatementTransfers.wallet(db, r.counterWalletUuid)
+                        else StatementRowState.category(db, r.categoryUuid)))
             }
             return out
         }
@@ -190,7 +192,7 @@ class StatementImportActivity : AppCompatActivity() {
             @JvmField val kind: Kind,
             @JvmField val duplicate: StatementDuplicates.Match?,
             @JvmField val readiness: StatementRowState.Readiness,
-            /** Категория строки на телефоне (имя — для подписи). */
+            /** Категория, у перевода — второй кошелёк строки на телефоне (имя — для подписи). */
             @JvmField val category: StatementRowState.Category)
 
     private lateinit var pickBox: View
@@ -715,17 +717,21 @@ class StatementImportActivity : AppCompatActivity() {
         val r = m.row
         v.findViewById<TextView>(R.id.tvRowDate).text = dayText(r.date)
         v.findViewById<TextView>(R.id.tvRowAmount).text =
-                (if (r.isExpense()) "−" else "") + AiTexts.statementAmount(r.amountValue())
+                (if (r.isExpense() || r.isTransfer() && r.flow == StatementImport.FLOW_OUT) "−" else "") + AiTexts.statementAmount(r.amountValue())
         v.findViewById<TextView>(R.id.tvRowDescription).text = r.description
 
         val category: String = if (m.category.state == DraftReconciler.State.OK) m.category.name
         else if (r.categoryUuid != null) AiTexts.statementCategoryProblem(m.category.name, m.category.state)
         else if (r.suggestion != null) getString(R.string.statement_ai_suggests, r.suggestion)
         else getString(R.string.statement_no_category)
-        v.findViewById<TextView>(R.id.tvRowCategory).text = if (r.isExpense()) category else dirText(r.dir)
+        v.findViewById<TextView>(R.id.tvRowCategory).text = when {
+            r.isExpense() -> category
+            r.isTransfer() && m.kind != Kind.NOT_FOR_WRITE -> transferText(m)
+            else -> dirText(r.dir)
+        }
 
         val source = v.findViewById<TextView>(R.id.tvRowSource)
-        if (m.kind == Kind.NOT_FOR_WRITE || m.kind == Kind.CHECK) {
+        if (m.kind == Kind.NOT_FOR_WRITE || m.kind == Kind.IGNORED || m.kind == Kind.CHECK) {
             source.text = r.sourceText()
             source.visibility = View.VISIBLE
         }
@@ -738,12 +744,70 @@ class StatementImportActivity : AppCompatActivity() {
         val color = when (m.kind) {
             Kind.ADDED -> R.color.colorprofit
             Kind.WAITING -> if (m.readiness.ready) R.color.colorTextPrimary else R.color.colorexpanse
-            Kind.NOT_FOR_WRITE -> R.color.colorTextSecondary
+            Kind.NOT_FOR_WRITE, Kind.IGNORED -> R.color.colorTextSecondary
             else -> R.color.colorexpanse
         }
         tvState.setTextColor(getColor(color))
 
-        if (m.kind != Kind.NOT_FOR_WRITE) v.setOnClickListener { openRow(m) }
+        if (m.kind != Kind.NOT_FOR_WRITE && m.kind != Kind.IGNORED) v.setOnClickListener { openRow(m) }
+
+        // Правило «Всегда пропускать» живёт на сервере; записанную строку он не меняет.
+        val rule = v.findViewById<TextView>(R.id.tvRowRule)
+        if (m.kind == Kind.ADDED || r.committed) {
+            rule.visibility = View.GONE
+        } else {
+            val ignored = m.kind == Kind.IGNORED
+            rule.setText(if (ignored) R.string.statement_rule_return else R.string.statement_rule_ignore)
+            rule.setOnClickListener { sendDecision(r, if (ignored) "include" else "ignore") }
+        }
+    }
+
+    /** «→ Карта», «← Карта» или что ещё не выбрано. */
+    private fun transferText(m: RowModel): String {
+        val name = if (m.category.state == DraftReconciler.State.OK) m.category.name
+        else getString(R.string.statement_transfer_no_wallet)
+        return when (m.row.flow) {
+            StatementImport.FLOW_OUT -> getString(R.string.statement_transfer_out, name)
+            StatementImport.FLOW_IN -> getString(R.string.statement_transfer_in, name)
+            else -> getString(R.string.statement_transfer_no_flow, name)
+        }
+    }
+
+    /** Правило «Всегда пропускать» или возврат строки: ответ сервера заменяет список. */
+    private fun sendDecision(row: StatementImport.Row, decision: String) {
+        val imp = current
+        if (busy || imp == null) return
+        val gen = ++generation
+        busy = true
+        btnWriteReady.isEnabled = false
+        val app = applicationContext
+        Thread {
+            var after: StatementImport? = null
+            var error: String? = null
+            try {
+                val client = sessionClient(app)
+                if (client == null) error = loginText()
+                else after = client.patchImportRowDecision(imp.id!!, row.rowId, decision)
+            } catch (e: AiApiClient.HttpError) {
+                error = getString(R.string.ai_http_error, e.code)
+            } catch (e: IOException) {
+                error = noNetworkText()
+            } catch (e: JSONException) {
+                error = getString(R.string.ai_bad_response)
+            }
+            val done = after
+            val built = if (done != null) buildModels(app, done) else null
+            runOnUiThread {
+                if (gen != generation) return@runOnUiThread
+                busy = false
+                if (done != null && built != null) {
+                    current = done
+                    models = built
+                }
+                showList()
+                if (error != null) Toast.makeText(this, error, Toast.LENGTH_LONG).show()
+            }
+        }.start()
     }
 
     private fun dirText(dir: String?): String {
@@ -760,14 +824,21 @@ class StatementImportActivity : AppCompatActivity() {
         val intent = Intent(this, TransactionActivity::class.java)
         intent.putExtra(TransactionActivity.cOpUuid, r.rowId)
         intent.putExtra(TransactionActivity.cIsEdit, false)
-        intent.putExtra(TransactionActivity.cKind, "expense")
+        intent.putExtra(TransactionActivity.cKind, if (r.isTransfer()) "transfer" else "expense") // not UI: kind key
         intent.putExtra(TransactionActivity.cDate, r.date + " 12:00")
-        intent.putExtra(TransactionActivity.cAmount, r.amountValue())
         intent.putExtra(TransactionActivity.cComment, r.description)
-        intent.putExtra(TransactionActivity.cFrom, importWalletId)
-        intent.putExtra(TransactionActivity.cTo,
-                if (m.category.state == DraftReconciler.State.OK) m.category.id.toInt() else 0)
-        val suggested = suggestedCategoryId(r)
+        val other = if (m.category.state == DraftReconciler.State.OK) m.category.id.toInt() else 0
+        val incoming = r.isTransfer() && r.flow == StatementImport.FLOW_IN
+        intent.putExtra(TransactionActivity.cFrom, if (incoming) other else importWalletId)
+        intent.putExtra(TransactionActivity.cTo, if (incoming) importWalletId else other)
+        // Поступление из кошелька в другой валюте: сумма строки — у получателя, списание введёт пользователь.
+        if (incoming && other > 0 && !StatementTransfers.sameCurrency(
+                        Singleton.instance.getReadableDatabase(this), importWalletId.toLong(), other.toLong())) {
+            intent.putExtra(TransactionActivity.cAmountTo, r.amountValue())
+        } else {
+            intent.putExtra(TransactionActivity.cAmount, r.amountValue())
+        }
+        val suggested = if (r.isExpense()) suggestedCategoryId(r) else 0
         if (suggested > 0) intent.putExtra(TransactionActivity.cPriorityCategoryIds, intArrayOf(suggested))
         intent.putExtra(TransactionActivity.cHint, rowHint(m))
         pendingRowId = r.rowId
@@ -780,7 +851,8 @@ class StatementImportActivity : AppCompatActivity() {
         val sb = StringBuilder(getString(R.string.statement_row_source, m.row.sourceText()))
         if (m.kind == Kind.CHECK) sb.append('\n').append(AiTexts.statementCheck(m.row.check))
         if (m.kind == Kind.DUPLICATE && m.duplicate != null) sb.append('\n').append(AiTexts.statementDuplicate(m.duplicate))
-        if (m.row.categoryUuid == null && m.row.suggestion != null) {
+        if (m.row.isTransfer() && m.row.flow == null) sb.append('\n').append(getString(R.string.statement_row_no_flow))
+        if (m.row.isExpense() && m.row.categoryUuid == null && m.row.suggestion != null) {
             sb.append('\n').append(getString(R.string.statement_row_suggestion, m.row.suggestion))
         }
         return sb.toString()
@@ -829,8 +901,8 @@ class StatementImportActivity : AppCompatActivity() {
     }
 
     /**
-     * Строка записана в окне: категория, если выбрана другая, — в `PATCH rows`
-     * (сервер выучит продавца), затем `/committed` и фоновый синк. Без сети
+     * Строка записана в окне: другая категория или, у перевода, второй кошелёк с
+     * направлением — в `PATCH rows` (сервер запомнит правило), затем `/committed` и фоновый синк. Без сети
      * строка всё равно «Добавлена», отметка уйдёт при следующем открытии.
      */
     private fun onRowSaved(rowId: String, operationId: Long) {
@@ -842,18 +914,30 @@ class StatementImportActivity : AppCompatActivity() {
             return
         }
         val row = imp.row(rowId)
+        val wallet = importWalletId.toLong()
         val gen = ++generation
         busy = true
         val app = applicationContext
         Thread {
             val db = Singleton.instance.getReadableDatabase(app)
-            val categoryUuid = savedCategoryUuid(db, operationId)
+            // Тип операции в окне сменили — правило не отправляем, оно было бы о другом типе.
+            val categoryUuid = if (row != null && row.isExpense()) savedCategoryUuid(db, operationId) else null
+            val transfer = if (row != null && row.isTransfer()) StatementTransfers.saved(db, operationId, wallet) else null
+            val counterUuid = if (transfer != null) AiActivity.serverUuid(db, transfer.counterId) else null
             var after: StatementImport = imp
             try {
                 val client = sessionClient(app)
                 if (client != null) {
-                    if (row != null && categoryUuid != null && !sameUuid(categoryUuid, row.categoryUuid)) {
-                        after = client.patchImportRowCategory(imp.id!!, rowId, categoryUuid)
+                    try {
+                        if (row != null && categoryUuid != null && !sameUuid(categoryUuid, row.categoryUuid)) {
+                            after = client.patchImportRowCategory(imp.id!!, rowId, categoryUuid)
+                        }
+                        if (row != null && transfer != null && counterUuid != null &&
+                                (!sameUuid(counterUuid, row.counterWalletUuid) || transfer.flow != row.flow)) {
+                            after = client.patchImportRowTransfer(imp.id!!, rowId, counterUuid, transfer.flow)
+                        }
+                    } catch (e: AiApiClient.HttpError) {
+                        // Правило не принято (кошелёк, созданный в окне, серверу ещё неизвестен) — отметка всё равно нужна.
                     }
                     after = client.commitImportRows(imp.id!!, listOf(rowId))
                 }
@@ -909,8 +993,11 @@ class StatementImportActivity : AppCompatActivity() {
                 val debtsBefore = DebtAutoArchive.begin(db)
                 for (m in ready) {
                     val r = m.row
-                    val id = WalletDbCRUD.InsertOperationWithUuid(db, r.rowId!!, r.date + " 12:00", wallet,
-                            m.readiness.categoryId.toInt(), r.amountValue(), r.description ?: "")
+                    val other = m.readiness.categoryId.toInt()
+                    val incoming = r.isTransfer() && r.flow == StatementImport.FLOW_IN
+                    val id = WalletDbCRUD.InsertOperationWithUuid(db, r.rowId!!, r.date + " 12:00",
+                            if (incoming) other else wallet, if (incoming) wallet else other,
+                            r.amountValue(), r.description ?: "")
                     if (id > 0 || id == WalletDbCRUD.UUID_TAKEN.toLong()) written.add(r.rowId!!)
                 }
                 debtsBefore.finish(db)
